@@ -1,4 +1,6 @@
-# E2b: invert at batch 5 without the category route: how much does dedup earn?
+# E2b: team.yml without the category route and dedup stages. What does dedup earn?
+# Run: TEAM=experiments/e2-invert-b5-no-dedup.yml SEED=<seed> uv run fight.py
 name: e2-invert-b5-no-dedup
 stages:
   - {name: invert, type: map, model: qwen2.5:3b, batch: 5, prompt: ../prompts/invert.md}
+  - {name: notes, type: map, model: qwen2.5:3b, batch: 10, prompt: ../prompts/notes.md}

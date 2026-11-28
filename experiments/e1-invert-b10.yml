@@ -1,7 +1,9 @@
-# E1: invert at batch 10, the spec's starting point. Rows bleed into each other.
+# E1: team.yml with invert at batch 10, the spec's starting point.
+# Run: TEAM=experiments/e1-invert-b10.yml SEED=<seed> uv run fight.py
 name: e1-invert-b10
 stages:
   - {name: invert, type: map, model: qwen2.5:3b, batch: 10, prompt: ../prompts/invert.md}
+  - {name: notes, type: map, model: qwen2.5:3b, batch: 10, prompt: ../prompts/notes.md}
   - name: group
     type: route
     by: category

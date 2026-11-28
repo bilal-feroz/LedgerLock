@@ -1,7 +1,9 @@
-# E2: invert at batch 8.
+# E2: team.yml with invert at batch 8.
+# Run: TEAM=experiments/e2-invert-b8.yml SEED=<seed> uv run fight.py
 name: e2-invert-b8
 stages:
   - {name: invert, type: map, model: qwen2.5:3b, batch: 8, prompt: ../prompts/invert.md}
+  - {name: notes, type: map, model: qwen2.5:3b, batch: 10, prompt: ../prompts/notes.md}
   - name: group
     type: route
     by: category

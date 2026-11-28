@@ -1,8 +1,10 @@
-# E3: team.yml plus a verify stage that re-reads every row against the clean sample, one retry.
+# E3: team.yml plus a verify stage after invert that re-reads rows against the clean sample, one retry.
+# Run: TEAM=experiments/e3-invert-audit.yml SEED=<seed> uv run fight.py
 name: e3-invert-audit
 stages:
   - {name: invert, type: map, model: qwen2.5:3b, batch: 5, prompt: ../prompts/invert.md}
   - {name: audit, type: verify, model: qwen2.5:3b, batch: 5, retry: 1, prompt: ../prompts/audit.md}
+  - {name: notes, type: map, model: qwen2.5:3b, batch: 10, prompt: ../prompts/notes.md}
   - name: group
     type: route
     by: category

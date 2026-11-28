@@ -1,7 +1,9 @@
 # E4: team.yml on qwen2.5:1.5b, about half the weights.
+# Run: TEAM=experiments/e4-invert-1.5b.yml SEED=<seed> uv run fight.py
 name: e4-invert-1.5b
 stages:
   - {name: invert, type: map, model: qwen2.5:1.5b, batch: 5, prompt: ../prompts/invert.md}
+  - {name: notes, type: map, model: qwen2.5:1.5b, batch: 10, prompt: ../prompts/notes.md}
   - name: group
     type: route
     by: category
