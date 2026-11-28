@@ -85,7 +85,8 @@ DEV_ROWS = [
     {"name": "v1, batch 5", "what": "Same prompt at batch 5. Rows stopped bleeding into each other. Dev loop, seed 20261120.", "net": "89.8%", "broken": "5", "seconds": "117", "verdict": "kept", "kept": True},
     {"name": "v2", "what": "Firmer vendor and note rules, still one stage for every column. Dev loop, mean of 3 seeds.", "net": "82.5%", "broken": "4.7", "seconds": "111", "verdict": "replaced by v3", "kept": False},
     {"name": "split", "what": "shape (date, amount) and identity (vendor, category, note) as two stages. Zero cells broken, but vendor repair fell to 67%. Dev loop, seed 20261120.", "net": "88.6%", "broken": "0", "seconds": "160", "verdict": "cut", "kept": False},
-    {"name": "v3 = team.yml", "what": "invert without notes, a notes stage, the category route. Dev loop, mean of 3 seeds.", "net": "86.0%", "broken": "2.0", "seconds": "139", "verdict": "kept", "kept": True},
+    {"name": "v3", "what": "invert without notes, a notes stage, the category route. Dev loop, mean of 3 seeds. Six official fights: 86.3% mean (results/v3).", "net": "86.0%", "broken": "2.0", "seconds": "139", "verdict": "replaced by v4", "kept": False},
+    {"name": "v4 = team.yml", "what": "invert never drops a row: it had dropped real rows with a blank cell, which the referee kept unrepaired. Dev loop, mean of 3 seeds.", "net": "87.9%", "broken": "2.7", "seconds": "153", "verdict": "kept", "kept": True},
     {"name": "E3 audit", "what": "v3 plus a verify stage with one retry. Dev loop, mean of 3 seeds.", "net": "83.9%", "broken": "6.0", "seconds": "223", "verdict": "cut", "kept": False},
     {"name": "E4 1.5b", "what": "v3 on qwen2.5:1.5b, 0.99 GB. Dev loop, mean of 3 seeds.", "net": "65.0%", "broken": "6.7", "seconds": "106", "verdict": "cut", "kept": False},
 ]
