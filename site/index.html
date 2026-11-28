@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEDGERLOCK, a Fight Night team that runs the generator backwards</title>
+<meta name="description" content="A one-model Otari Fight Night team. The messy CSV comes from a public function, so the prompts are its inverse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --card: #fdfbf7;
+    --raised: #efe9df;
+    --line: rgba(31, 27, 22, 0.08);
+    --line-strong: rgba(31, 27, 22, 0.14);
+    --text: #1f1b16;
+    --text-2: #5e554a;
+    --muted: #7b7266;
+    --accent: #1d6b4f;
+    --accent-ink: #175a42;
+    --stock: #cfc6b8;
+    --red: #a8432e;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 15px/22px var(--sans);
+    font-feature-settings: "tnum" 1;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  .mono { font-family: var(--mono); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* nav */
+  nav { height: 64px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: 0.04em; text-decoration: none; }
+  .brand-mark { width: 20px; height: 20px; border: 1.5px solid var(--text); border-radius: 4px; position: relative; }
+  .brand-mark::before, .brand-mark::after { content: ""; position: absolute; left: 3px; right: 3px; height: 1.5px; background: var(--text); }
+  .brand-mark::before { top: 5px; }
+  .brand-mark::after { top: 10px; }
+  .links { display: flex; align-items: center; gap: 24px; font-size: 14px; color: var(--text-2); }
+  .links a { text-decoration: none; transition: color 140ms var(--ease); }
+  .links a:hover { color: var(--text); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px;
+    border-radius: 8px; font: 500 15px/1 var(--sans); text-decoration: none;
+    transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--text); color: var(--card); }
+  .btn-primary:hover { background: #3a332b; }
+  .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--line-strong); }
+  .btn-secondary:hover { background: var(--raised); }
+  .btn-sm { height: 36px; padding: 0 16px; font-size: 14px; }
+  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* hero */
+  .hero { padding: 96px 0 96px; }
+  .hero-text { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; margin-bottom: 64px; }
+  .eyebrow { font: 400 13px/20px var(--mono); color: var(--muted); margin: 0 0 20px; }
+  h1 { font-weight: 500; font-size: 60px; line-height: 1.04; letter-spacing: -0.03em; margin: 0; max-width: 13em; }
+  .lede { font-size: 18px; line-height: 28px; color: var(--text-2); max-width: 34rem; margin: 0 0 32px; }
+  .hero-side { padding-bottom: 8px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  /* the ledger strip, the one bright element */
+  .ledger {
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(31, 27, 22, 0.06);
+    overflow: hidden;
+  }
+  .ledger-head { display: flex; justify-content: space-between; align-items: center; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--line); font: 400 12px/16px var(--mono); color: var(--muted); }
+  .ledger-head strong { font-weight: 500; color: var(--text-2); }
+  .ledger table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .ledger th { font: 400 12px/16px var(--mono); color: var(--muted); text-align: left; padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
+  .ledger th:first-child, .ledger td:first-child { padding-left: 20px; }
+  .ledger td { vertical-align: top; padding: 12px; border-bottom: 1px solid var(--line); background-image: linear-gradient(var(--line), var(--line)); background-size: 1px 100%; background-repeat: no-repeat; background-position: left top; }
+  .ledger td:first-child { background-image: none; }
+  .ledger tr:last-child td { border-bottom: 0; }
+  .was { display: block; font: 400 12px/16px var(--mono); color: var(--muted); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 1.5px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .is { display: block; font: 500 13px/20px var(--mono); color: var(--text); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kept { display: block; font: 400 13px/20px var(--mono); color: var(--text-2); margin-top: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rule { display: inline-block; margin-top: 4px; font: 400 11px/16px var(--mono); color: var(--red); }
+  .row-id { font: 400 12px/16px var(--mono); color: var(--muted); }
+  .junk td { color: var(--muted); }
+  .junk .was { text-decoration-color: var(--red); }
+  .ledger-foot { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raised); font: 400 12px/16px var(--mono); color: var(--text-2); }
+  .ledger-foot span { white-space: nowrap; }
+
+  /* sections */
+  section { padding: 96px 0; border-top: 1px solid var(--line); }
+  .section-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; margin-bottom: 48px; }
+  h2 { font-weight: 500; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
+  .section-head p { margin: 0; font-size: 16px; line-height: 26px; color: var(--text-2); max-width: 40rem; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .stat-label { font-size: 13px; line-height: 20px; color: var(--text-2); margin-bottom: 12px; }
+  .stat-value { font-size: 32px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat-value.accent { color: var(--accent-ink); }
+  .stat-note { font: 400 12px/16px var(--mono); color: var(--muted); margin-top: 12px; }
+
+  /* chart */
+  .board { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 16px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .panel-title { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+  .panel-title h3 { margin: 0; font-size: 15px; font-weight: 500; }
+  .legend { display: flex; gap: 16px; font: 400 12px/16px var(--mono); color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+  .chart { position: relative; }
+  .chart-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 72px; align-items: center; gap: 16px; height: 56px; }
+  .chart-seed { font: 400 12px/16px var(--mono); color: var(--text-2); }
+  .bars { position: relative; height: 32px; }
+  .bar { position: absolute; left: 0; height: 12px; border-radius: 0 3px 3px 0; }
+  .bar.stock { top: 2px; background: var(--stock); }
+  .bar.ours { top: 18px; background: var(--accent); }
+  .bar-val { position: absolute; font: 400 11px/12px var(--mono); color: var(--muted); padding-left: 8px; white-space: nowrap; }
+  .bar-val.stock { top: 2px; }
+  .bar-val.ours { top: 18px; color: var(--accent-ink); }
+  .chart-delta { font: 500 13px/20px var(--mono); text-align: right; color: var(--text); }
+  .grid-lines { position: absolute; inset: 0 88px 0 112px; pointer-events: none; }
+  .grid-lines span { position: absolute; top: 0; bottom: 24px; border-left: 1px solid var(--line); }
+  .grid-lines em { position: absolute; bottom: 0; transform: translateX(-50%); font: 400 11px/16px var(--mono); font-style: normal; color: var(--muted); }
+  .chart-axis { height: 24px; }
+  .chart-foot { margin-top: 16px; font: 400 12px/18px var(--mono); color: var(--muted); }
+
+  .col-list { list-style: none; margin: 0; padding: 0; }
+  .col-list li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 12px; align-items: center; height: 40px; }
+  .col-name { font: 400 13px/20px var(--mono); color: var(--text-2); }
+  .col-track { position: relative; height: 6px; background: var(--raised); border-radius: 3px; }
+  .col-track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+  .col-track s { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--stock); text-decoration: none; }
+  .col-val { font: 400 13px/20px var(--mono); text-align: right; }
+  .col-note { margin-top: 16px; font: 400 12px/18px var(--mono); color: var(--muted); }
+
+  /* pipeline */
+  .owners { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .owners th, .owners td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .owners thead th { font: 400 12px/16px var(--mono); color: var(--muted); background: var(--raised); }
+  .owners tr:last-child td { border-bottom: 0; }
+  .owners .stage { font: 500 14px/20px var(--mono); white-space: nowrap; }
+  .owners .kind { display: block; font: 400 12px/16px var(--mono); color: var(--muted); margin-top: 4px; white-space: nowrap; }
+  .owners thead th.why { font: 400 12px/16px var(--mono); color: var(--muted); }
+  .owners .cell { text-align: center; width: 72px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
+  .dot.off { background: transparent; border: 1px solid var(--line-strong); }
+  .owners .why { color: var(--text-2); font-size: 14px; line-height: 21px; }
+
+  /* inverse table */
+  .inverse { width: 100%; border-collapse: collapse; }
+  .inverse th { font: 400 12px/16px var(--mono); color: var(--muted); text-align: left; padding: 0 16px 12px 0; border-bottom: 1px solid var(--line-strong); }
+  .inverse td { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; line-height: 21px; }
+  .inverse td:first-child { width: 22%; }
+  .inverse .rate { display: block; font: 400 12px/16px var(--mono); color: var(--muted); margin-top: 4px; }
+  .inverse .ex { font: 400 13px/20px var(--mono); white-space: nowrap; }
+  .inverse .ex s { color: var(--muted); text-decoration-color: var(--red); text-decoration-thickness: 1.5px; }
+  .inverse .ex .arrow { color: var(--muted); padding: 0 8px; }
+  .inverse .how { color: var(--text-2); }
+  .inverse .who { font: 400 12px/20px var(--mono); color: var(--text-2); white-space: nowrap; }
+
+  /* experiments */
+  .exp { width: 100%; border-collapse: collapse; }
+  .exp th { font: 400 12px/16px var(--mono); color: var(--muted); text-align: left; padding: 0 16px 12px 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+  .exp th.r, .exp td.r { text-align: right; }
+  .exp td { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; line-height: 21px; }
+  .exp .v { font: 400 13px/21px var(--mono); white-space: nowrap; }
+  .exp .what { color: var(--text-2); }
+  .exp .verdict { font: 500 12px/21px var(--mono); white-space: nowrap; }
+  .exp .verdict.v-kept { color: var(--accent-ink); }
+  .exp .verdict.v-cut { color: var(--muted); }
+  .exp-foot { margin-top: 16px; font: 400 12px/18px var(--mono); color: var(--muted); max-width: 52rem; }
+
+  /* friction */
+  .notes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .note-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .note-card h3 { margin: 0 0 12px; font-size: 15px; line-height: 22px; font-weight: 500; }
+  .note-card p { margin: 0; font-size: 14px; line-height: 22px; color: var(--text-2); }
+  .note-card code { font: 400 12px/18px var(--mono); background: var(--raised); padding: 2px 4px; border-radius: 4px; color: var(--text); }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; font: 400 12px/18px var(--mono); color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+
+  .motion .reveal { opacity: 0; transform: translateY(8px); transition: opacity 400ms var(--ease), transform 400ms var(--ease); }
+  .motion .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 960px) {
+    .hero-text, .section-head, .board { grid-template-columns: 1fr; }
+    .hero { padding: 48px 0 64px; }
+    .hero-text { gap: 24px; margin-bottom: 40px; }
+    h1 { font-size: 40px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .notes-grid { grid-template-columns: 1fr; }
+    .links .hide-sm { display: none; }
+    .ledger .c-note { display: none; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 20px; }
+    section { padding: 64px 0; }
+    h1 { font-size: 36px; }
+    .ledger .c-cat { display: none; }
+    .inverse td:nth-child(3), .inverse th:nth-child(3) { display: none; }
+    .exp td:nth-child(2), .exp th:nth-child(2) { display: none; }
+    .owners .why { display: none; }
+    .chart-row { grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 12px; }
+    .grid-lines { inset: 0 68px 0 84px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>LEDGERLOCK</a>
+    <div class="links">
+      <a class="hide-sm" href="#results">Results</a>
+      <a class="hide-sm" href="#team">Team</a>
+      <a class="hide-sm" href="#inverse">Inverse</a>
+      <a class="hide-sm" href="#experiments">Experiments</a>
+      <a class="btn btn-secondary btn-sm" href="https://github.com/bilal-feroz/LedgerLock">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="hero-text reveal">
+      <div>
+        <p class="eyebrow">Otari Fight Night, Jam Sesh #1</p>
+        <h1>The mess comes from a public function. We wrote its inverse.</h1>
+      </div>
+      <div class="hero-side">
+      <p class="lede">LEDGERLOCK is a one-model team that cleans the Fight Night CSV by undoing each corruption in <span class="mono">corrupt.py</span>, using the generator's own tables. Every repair traces back to a rule. Every request stays on this machine.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/bilal-feroz/LedgerLock/blob/main/team.yml">Read the team file</a>
+        <a class="btn btn-secondary" href="https://github.com/bilal-feroz/LedgerLock/blob/main/SUBMISSION.md">See the fight card</a>
+      </div>
+      </div>
+    </div>
+
+    <div class="ledger reveal" role="img" aria-label="Three messy rows with each wrong cell struck through and its clean value written beneath, with the rule that justified the change">
+      <div class="ledger-head"><span><strong>messy.csv</strong> &rarr; team.clean.csv</span><span>rows from seeds 20261120, 4242, 12345</span></div>
+      <table>
+        <colgroup><col style="width:22%"><col style="width:26%"><col style="width:17%"><col class="c-cat" style="width:17%"><col class="c-note" style="width:18%"></colgroup>
+        <thead><tr><th>date</th><th>vendor</th><th>amount</th><th class="c-cat">category</th><th class="c-note">note</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="was">05/26/2026</span><span class="is">2026-05-26</span><span class="rule">r3 5 is 12 or less, month</span></td>
+            <td><span class="was">CLEAR VISION OPTICS</span><span class="is">Clear Vision Optics</span><span class="rule">r1 roster</span></td>
+            <td><span class="was">$79.49</span><span class="is">79.49</span><span class="rule">r4 strip $</span></td>
+            <td class="c-cat"><span class="kept">health</span></td>
+            <td class="c-note"><span class="kept">reimbursable</span></td>
+          </tr>
+          <tr>
+            <td><span class="was">October 25, 2026</span><span class="is">2026-10-25</span><span class="rule">r3 month name</span></td>
+            <td><span class="was">\tBlue Line Scooters</span><span class="is">Blue Line Scooters</span><span class="rule">r1 trim</span></td>
+            <td><span class="was">11.35 USD</span><span class="is">11.35</span><span class="rule">r4 strip USD</span></td>
+            <td class="c-cat"><span class="was">Travel</span><span class="is">transport</span><span class="rule">r2 from vendor</span></td>
+            <td class="c-note"><span class="kept">&nbsp;</span></td>
+          </tr>
+          <tr>
+            <td><span class="was">16/6/2026</span><span class="is">2026-06-16</span><span class="rule">r3 16 is 13 or more, day</span></td>
+            <td><span class="was">\tNorthside Power</span><span class="is">Northside Power</span><span class="rule">r1 trim</span></td>
+            <td><span class="was">USD 96.37</span><span class="is">96.37</span><span class="rule">r4 strip USD</span></td>
+            <td class="c-cat"><span class="kept">utilities</span></td>
+            <td class="c-note"><span class="was">&ldquo;monthly&rdquo;</span><span class="is">monthly</span><span class="rule">notes</span></td>
+          </tr>
+          <tr>
+            <td><span class="kept">2026-09-07</span></td>
+            <td><span class="kept">Wellness Clinic</span></td>
+            <td><span class="was">health</span><span class="is">309.85</span><span class="rule">r5 swap back</span></td>
+            <td class="c-cat"><span class="was">309.85</span><span class="is">health</span><span class="rule">r5 swap back</span></td>
+            <td class="c-note"><span class="kept">&nbsp;</span></td>
+          </tr>
+          <tr class="junk">
+            <td><span class="was">date</span></td>
+            <td><span class="was">vendor</span></td>
+            <td><span class="was">amount</span></td>
+            <td class="c-cat"><span class="was">category</span></td>
+            <td class="c-note"><span class="was">note</span><span class="rule">r6 empty id, drop</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ledger-foot"><span>r1 vendor roster</span><span>r2 category from vendor</span><span>r3 date shape</span><span>r4 amount shape</span><span>r5 swap</span><span>r6 junk</span></div>
+    </div>
+  </header>
+</div>
+
+<section id="results">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>Results</h2>
+      <p id="results-lede">Official fights through Otari on this machine, ROWS=50 PRESET=medium. The stock team runs first on the same file every time, so every row is a fair pair.</p>
+    </div>
+    <div class="stats reveal" id="stats"></div>
+    <div class="board reveal">
+      <div class="panel">
+        <div class="panel-title">
+          <h3>Net repair by seed</h3>
+          <div class="legend"><span><i style="background:var(--stock)"></i>stock</span><span><i style="background:var(--accent)"></i>LEDGERLOCK</span></div>
+        </div>
+        <div class="chart" id="chart"></div>
+        <p class="chart-foot" id="chart-foot"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><h3>Repair rate by column</h3></div>
+        <ul class="col-list" id="cols"></ul>
+        <p class="col-note">Bar: LEDGERLOCK, mean over the seeds. Tick: stock. Blank notes cannot be recovered, which caps the note column.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="team">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>Each stage owns its columns</h2>
+      <p>The referee applies only the keys a model returns. A stage that returns only <span class="mono">id</span> and <span class="mono">note</span> cannot break a date, so every stage is told which columns are its own and returns nothing else.</p>
+    </div>
+    <table class="owners reveal">
+      <thead><tr><th>Stage</th><th class="cell">vendor</th><th class="cell">category</th><th class="cell">date</th><th class="cell">amount</th><th class="cell">note</th><th class="cell">drop</th><th class="why">Why it is its own stage</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="stage">invert</span><span class="kind">map, batch 5</span></td>
+          <td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot"></span></td>
+          <td class="why">The inverse of every format corruption, with the generator's tables. Category is read off the vendor's roster line, never off the category cell. At batch 10 the model wrote one row's values under another row's id.</td>
+        </tr>
+        <tr>
+          <td><span class="stage">notes</span><span class="kind">map, batch 10</span></td>
+          <td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot off"></span></td>
+          <td class="why">Inside invert the model emptied clean notes. A note fix earns the least, and a broken note costs as much as a fix earns, so notes get a narrow lookup against the seven notes the generator can write.</td>
+        </tr>
+        <tr>
+          <td><span class="stage">group</span><span class="kind">route by category</span></td>
+          <td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td>
+          <td class="why">Rows are shuffled, so a duplicate and its original rarely share a batch. Category is a function of the vendor, so after invert every copy of an id lands in the same slice.</td>
+        </tr>
+        <tr>
+          <td><span class="stage">dedup-*</span><span class="kind">map, one batch per category</span></td>
+          <td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot"></span></td>
+          <td class="why">Lists each id once and flags the repeated ones. It rewrites no values, and the referee refuses any drop of an id that appears once, so it cannot cost a cell.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="inverse">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>The inverse, one rule per corruption</h2>
+      <p>Rates are per row at the medium preset, read from <span class="mono">fightnight/corrupt.py</span>. The prompts carry the same tables the generator uses: 31 vendors, their categories, 32 category words, 7 date shapes, 7 amount shapes, 4 junk rows.</p>
+    </div>
+    <table class="inverse reveal">
+      <thead><tr><th>Corruption</th><th>Example</th><th>Inverse</th><th>Stage</th></tr></thead>
+      <tbody>
+        <tr><td>Date shape<span class="rate">0.45</span></td><td class="ex"><s>14/3/2026</s><span class="arrow">&rarr;</span>2026-03-14</td><td class="how">Parse and write YYYY-MM-DD. A slash date whose first number is 13 or more is day first, otherwise month first. The year is always 2026.</td><td class="who">invert</td></tr>
+        <tr><td>Amount shape<span class="rate">0.40</span></td><td class="ex"><s>$1,234.50</s><span class="arrow">&rarr;</span>1234.50</td><td class="how">Strip $, USD, commas and spaces. Always two decimals. A third decimal is always 0.</td><td class="who">invert</td></tr>
+        <tr><td>Category word<span class="rate">0.40</span></td><td class="ex"><s>GROCERY</s><span class="arrow">&rarr;</span>groceries</td><td class="how">Ignore the cell and write the vendor's category from the roster.</td><td class="who">invert</td></tr>
+        <tr><td>Vendor case<span class="rate">0.35</span></td><td class="ex"><s>wHOLE hARVEST mARKET</s><span class="arrow">&rarr;</span>Whole Harvest Market</td><td class="how">Case-insensitive roster lookup.</td><td class="who">invert</td></tr>
+        <tr><td>Spaces<span class="rate">0.30</span></td><td class="ex"><s>Taco&nbsp;&nbsp;Lane</s><span class="arrow">&rarr;</span>Taco Lane</td><td class="how">Trim and collapse, in whichever column it landed.</td><td class="who">invert, notes</td></tr>
+        <tr><td>Curly quotes<span class="rate">0.10</span></td><td class="ex"><s>&ldquo;gift&rdquo;</s><span class="arrow">&rarr;</span>gift</td><td class="how">Strip, then match one of the seven notes.</td><td class="who">notes</td></tr>
+        <tr><td>Blank cell<span class="rate">0.06</span></td><td class="ex"><s>&nbsp;&nbsp;&nbsp;&nbsp;</s><span class="arrow">&rarr;</span>office</td><td class="how">A blank category comes back from the vendor. A blank note cannot be recovered and stays empty.</td><td class="who">invert</td></tr>
+        <tr><td>Amount and category swapped<span class="rate">0.03</span></td><td class="ex"><s>commute</s><span class="arrow">&rarr;</span>0.85</td><td class="how">A word in amount and a number in category means a swap. Swap back, then apply both rules.</td><td class="who">invert</td></tr>
+        <tr><td>Exact duplicate<span class="rate">0.08</span></td><td class="ex">same id twice</td><td class="how">Flag the repeated id. The referee keeps one copy.</td><td class="who">group, dedup</td></tr>
+        <tr><td>Near duplicate<span class="rate">0.06</span></td><td class="ex"><s>Noodle Hosue</s><span class="arrow">&rarr;</span>Noodle House</td><td class="how">Same id, so it is flagged. The swapped letters are fixed by the roster lookup either way.</td><td class="who">invert, dedup</td></tr>
+        <tr><td>Junk row<span class="rate">0.04, at least 1</span></td><td class="ex"><s>TOTAL</s><span class="arrow">&rarr;</span>dropped</td><td class="how">Empty id: drop. Headers, TOTAL lines, dashes and blank lines all have one.</td><td class="who">invert, dedup</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="experiments">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>What we tried, and what we kept</h2>
+      <p>A change stayed only if it raised mean net repair without raising clean cells broken. Everything here is a runnable team file in <span class="mono">experiments/</span>.</p>
+    </div>
+    <table class="exp reveal" id="exp">
+      <thead><tr><th>Variant</th><th>What changed</th><th class="r">Net repair</th><th class="r">Broken</th><th class="r">Seconds</th><th>Verdict</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="exp-foot" id="exp-foot"></p>
+  </div>
+</section>
+
+<section id="friction">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>What broke on Windows</h2>
+      <p>Three things a Windows entrant hits before a single row is cleaned. The full log is in <a href="https://github.com/bilal-feroz/LedgerLock/blob/main/FRICTION.md">FRICTION.md</a>.</p>
+    </div>
+    <div class="notes-grid reveal">
+      <div class="note-card"><h3>The checkout changes the referee hash</h3><p>Git for Windows sets <code>core.autocrlf=true</code>, so <code>fightnight/</code> arrives with CRLF line endings. The card then shows referee <code>f9dd96db03c3</code> instead of the official <code>f8ffb651e804</code>. A <code>.gitattributes</code> with <code>eol=lf</code> fixes it.</p></div>
+      <div class="note-card"><h3>A curly quote in a prompt crashes the fight</h3><p><code>read_text()</code> without an encoding uses cp1252 on Windows, and the UTF-8 bytes of a right curly quote are not valid there. The prompts here are plain ASCII, with the quotes written as <code>&#92;u201c</code> escapes.</p></div>
+      <div class="note-card"><h3>Docker Desktop would not start</h3><p>A stale <code>dockerInference</code> socket in <code>%LOCALAPPDATA%\Docker\run</code> could not be deleted. Renaming the folder aside let Docker start. <code>make fight</code> only reports a missing pipe.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>LEDGERLOCK by Bilal Feroz. Made from the otari-fight-night template. Apache 2.0.</span>
+    <span>Design pass with unslop by @heydamir</span>
+  </div>
+</footer>
+
+<script>
+const DATA = /*DATA*/{"summary": {"seeds": 1, "ours": 88.6, "stock": 53.4, "delta": 35.199999999999996, "min_delta": 35.199999999999996, "broken": 3.0, "stock_broken": 10.0, "per_gb": 45.9, "gb": 1.93, "seconds": 91.3}, "fights": [{"label": "seed 20261120", "seed": 20261120, "stock": 53.4, "ours": 88.6, "broken": 3, "stock_broken": 10, "seconds": 91.3, "stock_seconds": 119.7, "gb": 1.93, "per_gb": 45.9}], "columns": [{"name": "date", "ours": 91.7, "stock": 87.5}, {"name": "vendor", "ours": 90.5, "stock": 61.9}, {"name": "amount", "ours": 94.4, "stock": 77.8}, {"name": "category", "ours": 100.0, "stock": 31.6}, {"name": "note", "ours": 66.7, "stock": 50.0}], "chart_note": "Mean of 1 fights: LEDGERLOCK 88.6%, stock 53.4%. LEDGERLOCK took 91 s per fight, stock 120 s, same model, same 1.93 GB.", "experiments": [{"name": "v1, batch 10", "what": "First invert prompt, one map stage at batch 10. The model wrote one row's values under another row's id. Dev loop, seed 20261120.", "net": "56.8%", "broken": "23", "seconds": "252", "verdict": "cut", "kept": false}, {"name": "v1, batch 5", "what": "Same prompt at batch 5. Rows stopped bleeding into each other. Dev loop, seed 20261120.", "net": "89.8%", "broken": "5", "seconds": "117", "verdict": "kept", "kept": true}, {"name": "v2", "what": "Firmer vendor and note rules, still one stage for every column. Dev loop, mean of 3 seeds.", "net": "82.5%", "broken": "4.7", "seconds": "111", "verdict": "replaced by v3", "kept": false}, {"name": "split", "what": "shape (date, amount) and identity (vendor, category, note) as two stages. Zero cells broken, but vendor repair fell to 67%. Dev loop, seed 20261120.", "net": "88.6%", "broken": "0", "seconds": "160", "verdict": "cut", "kept": false}, {"name": "v3 = team.yml", "what": "invert without notes, a notes stage, the category route. Dev loop, mean of 3 seeds.", "net": "86.0%", "broken": "2.0", "seconds": "139", "verdict": "kept", "kept": true}, {"name": "E3 audit", "what": "v3 plus a verify stage with one retry. Dev loop, mean of 3 seeds.", "net": "83.9%", "broken": "6.0", "seconds": "223", "verdict": "cut", "kept": false}, {"name": "E4 1.5b", "what": "v3 on qwen2.5:1.5b, 0.99 GB. Dev loop, mean of 3 seeds.", "net": "65.0%", "broken": "6.7", "seconds": "106", "verdict": "cut", "kept": false}], "experiments_note": "Rows marked dev loop ran team files straight against local Ollama with the referee's own pipeline and grader, without Otari or the stock team, to iterate faster. Rows marked fight are full fights through Otari; their cards are in results/.", "results_lede": "1 official fights through Otari on a Windows laptop with 16 GB RAM and an RTX 3050 (4 GB). ROWS=50 PRESET=medium. The stock team runs first on the same file every time, so every row is a fair pair."}/*END*/;
+
+function fmt(n, d = 1) { return Number(n).toFixed(d); }
+function sign(n, d = 1) { return (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(d); }
+
+function render(D) {
+  if (!D) return;
+  const s = D.summary;
+  document.getElementById("stats").innerHTML = [
+    ["Net repair, mean of " + s.seeds + " seeds", fmt(s.ours) + "%", "accent", "stock " + fmt(s.stock) + "% on the same files"],
+    ["Ahead of stock", sign(s.delta) + " points", "", "smallest gap " + sign(s.min_delta) + " points"],
+    ["Clean cells broken per fight", fmt(s.broken), "", "stock breaks " + fmt(s.stock_broken)],
+    ["Net repair per GB of weights", fmt(s.per_gb), "", fmt(s.gb, 2) + " GB, " + fmt(s.seconds, 0) + " s per fight"],
+  ].map(([l, v, c, n]) => `<div class="stat"><div class="stat-label">${l}</div><div class="stat-value ${c}">${v}</div><div class="stat-note">${n}</div></div>`).join("");
+
+  const chart = document.getElementById("chart");
+  const rows = D.fights.map(f => `
+    <div class="chart-row">
+      <span class="chart-seed">${f.label}</span>
+      <div class="bars">
+        <div class="bar stock" style="width:${Math.max(0, f.stock)}%"></div><span class="bar-val stock" style="left:${Math.max(0, f.stock)}%">${fmt(f.stock)}</span>
+        <div class="bar ours" style="width:${Math.max(0, f.ours)}%"></div><span class="bar-val ours" style="left:${Math.max(0, f.ours)}%">${fmt(f.ours)}</span>
+      </div>
+      <span class="chart-delta">${sign(f.ours - f.stock)}</span>
+    </div>`).join("");
+  const ticks = [0, 25, 50, 75, 100].map(t => `<span style="left:${t}%"><em>${t}</em></span>`).join("");
+  chart.innerHTML = rows + `<div class="chart-axis"></div><div class="grid-lines">${ticks}</div>`;
+  document.getElementById("chart-foot").textContent = D.chart_note;
+
+  document.getElementById("cols").innerHTML = D.columns.map(c => `
+    <li><span class="col-name">${c.name}</span><span class="col-track"><b style="width:${c.ours}%"></b><s style="left:${c.stock}%"></s></span><span class="col-val">${fmt(c.ours, 0)}%</span></li>`).join("");
+
+  document.querySelector("#exp tbody").innerHTML = D.experiments.map(e => `
+    <tr><td class="v">${e.name}</td><td class="what">${e.what}</td><td class="r v">${e.net}</td><td class="r v">${e.broken}</td><td class="r v">${e.seconds}</td><td class="verdict ${e.kept ? "v-kept" : "v-cut"}">${e.verdict}</td></tr>`).join("");
+  document.getElementById("exp-foot").textContent = D.experiments_note;
+  if (D.results_lede) document.getElementById("results-lede").textContent = D.results_lede;
+}
+render(DATA);
+
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.search.includes("static")) {
+  document.documentElement.classList.add("motion");
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i < 2 ? i * 50 : 0) + "ms"; io.observe(el); });
+}
+</script>
+</body>
+</html>
