@@ -21,7 +21,7 @@ the same file and the same hardware, and grades both. Edit `team.yml` and its pr
 beats the stock team by as much as you can, then submit the fight card that shows it.
 The jam runs online from November 25 to December 2, 2026, 11:59 PM ET, for one $100 prize ([details below](#submit)).
 
-Bring your coding agent. It will read [AGENTS.md](AGENTS.md), which says what it may edit and what
+Bring your coding agent. It will read [AGENTS.md](../AGENTS.md), which says what it may edit and what
 gets you disqualified. The fight itself stays local: every model call goes through Otari on your
 machine, and the card proves it.
 
@@ -44,7 +44,7 @@ wrote fight-card.md, fight-card.json, fight-log.jsonl and data/{stock,team}.clea
 ```
 
 That is a real run on an M2 Pro with 16 GB, about four minutes end to end. The full card is in
-[examples/fight-card-m2pro-16gb.md](examples/fight-card-m2pro-16gb.md).
+[examples/fight-card-m2pro-16gb.md](../examples/fight-card-m2pro-16gb.md).
 
 ## You need
 
@@ -102,7 +102,7 @@ uv run fight.py
   and prompts), so editing `team.yml` never loses a result. Compare two on the same seed with
   `uv run fight.py compare runs/<before> runs/<after>`: change in net repair, broken cells, time,
   requests and tokens. Try `TEAM=teams/no-verifier.yml` against the starter to see whether the
-  check stage earns its time ([one measured pair](examples/verifier-comparison.md)). Runs stay
+  check stage earns its time ([one measured pair](../examples/verifier-comparison.md)). Runs stay
   until you delete them; `make reset` keeps them.
 - The Otari dashboard at http://localhost:8000 with one API key per team. Sign in with the admin
   key from `make keys`.
@@ -281,17 +281,17 @@ The deadline is December 2, 2026, 11:59 PM ET. Submit on
 [DoraHacks](https://dorahacks.io/hackathon/mozilla-jam-sesh-1/detail):
 
 1. A link to your public GitHub repo, made from this template, with your `team.yml`, every prompt
-   it uses, and [SUBMISSION.md](SUBMISSION.md) filled in.
+   it uses, and [SUBMISSION.md](../SUBMISSION.md) filled in.
 2. A link to your video (up to 3 minutes, a screen recording with your voice, no AI-generated
    video).
 3. An email address to reach you if you win. Put it in the DoraHacks form, not in your repo.
 
 ## More
 
-- [How it is wired](docs/wiring.md): compose, Otari config, what each module does, tests.
-- [Troubleshooting](docs/troubleshooting.md): Ollama on Linux, timeouts, slow fights, fresh start.
-- [For organizers](docs/organizers.md): the scored config, `check-card`, the rerun, noise.
-- [Design doc](docs/superpowers/specs/2026-11-20-csv-cleanup-fight-design.md): why it is built this way.
+- [How it is wired](wiring.md): compose, Otari config, what each module does, tests.
+- [Troubleshooting](troubleshooting.md): Ollama on Linux, timeouts, slow fights, fresh start.
+- [For organizers](organizers.md): the scored config, `check-card`, the rerun, noise.
+- [Design doc](superpowers/specs/2026-11-20-csv-cleanup-fight-design.md): why it is built this way.
 
 ## License
 
