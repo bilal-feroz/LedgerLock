@@ -1,0 +1,54 @@
+Otari Fight Night: CSV cleanup
+  stock: teams\stock.yml (qwen2.5:3b)
+  yours: team.yml (qwen2.5:3b)
+  Ollama 0.40.18, models present
+  Otari 0.54.0 at http://localhost:8000, roster ready
+  preflight qwen2.5:3b: served by ollama in 0.5s
+  saving this fight in runs\20261128T204252879740Z
+  dataset: 50 clean rows -> 58 messy rows, preset medium, seed 777
+  stock: clean qwen2.5:3b request 1, 10 rows, 7.7s  (total 8s)
+  stock: clean qwen2.5:3b request 2, 10 rows, 8.2s  (total 16s)
+  stock: clean qwen2.5:3b request 3, 10 rows, 9.3s  (total 25s)
+  stock: clean qwen2.5:3b request 4, 10 rows, 8.5s  (total 34s)
+  stock: clean qwen2.5:3b request 5, 10 rows, 8.9s  (total 43s)
+  stock: clean qwen2.5:3b request 6, 8 rows, 7.0s  (total 50s)
+  stock: check qwen2.5:3b request 7, 10 rows, 20.7s  (total 70s)
+  stock: check qwen2.5:3b request 8, 10 rows, 9.3s  (total 79s)
+  stock: check qwen2.5:3b request 9, 10 rows, 8.8s  (total 88s)
+  stock: check qwen2.5:3b request 10, 10 rows, 9.6s  (total 98s)
+  stock: check qwen2.5:3b request 11, 10 rows, 9.9s  (total 108s)
+  stock: check qwen2.5:3b request 12, 7 rows, 6.9s  (total 115s)
+  stock (stock): net repair 61.2% (60/85 fixed, 8 broken) in 115s, 12 requests, 1.93 GB of models, dup kept 0, dropped 0, junk kept 0
+  warm-up qwen2.5:3b: 0.2s
+  team: invert qwen2.5:3b request 1, 5 rows, 4.2s  (total 4s)
+  team: invert qwen2.5:3b request 2, 5 rows, 4.2s  (total 8s)
+  team: invert qwen2.5:3b request 3, 5 rows, 4.2s  (total 13s)
+  team: invert qwen2.5:3b request 4, 5 rows, 3.5s  (total 16s)
+  team: invert qwen2.5:3b request 5, 5 rows, 4.2s  (total 20s)
+  team: invert qwen2.5:3b request 6, 5 rows, 4.2s  (total 24s)
+  team: invert qwen2.5:3b request 7, 5 rows, 4.2s  (total 29s)
+  team: invert qwen2.5:3b request 8, 5 rows, 4.2s  (total 33s)
+  team: invert qwen2.5:3b request 9, 5 rows, 4.2s  (total 37s)
+  team: invert qwen2.5:3b request 10, 5 rows, 4.3s  (total 41s)
+  team: invert qwen2.5:3b request 11, 5 rows, 4.4s  (total 46s)
+  team: invert qwen2.5:3b request 12, 3 rows, 2.8s  (total 48s)
+  team: notes qwen2.5:3b request 13, 10 rows, 3.2s  (total 52s)
+  team: notes qwen2.5:3b request 14, 10 rows, 3.0s  (total 55s)
+  team: notes qwen2.5:3b request 15, 10 rows, 3.0s  (total 58s)
+  team: notes qwen2.5:3b request 16, 10 rows, 3.1s  (total 61s)
+  team: notes qwen2.5:3b request 17, 10 rows, 2.7s  (total 63s)
+  team: notes qwen2.5:3b request 18, 5 rows, 1.6s  (total 65s)
+  team: dedup-transport qwen2.5:3b request 19, 9 rows, 8.8s  (total 74s)
+  team: dedup-entertainment qwen2.5:3b request 20, 9 rows, 2.2s  (total 76s)
+  team: dedup-groceries qwen2.5:3b request 21, 7 rows, 6.5s  (total 83s)
+  team: dedup-office qwen2.5:3b request 22, 10 rows, 7.3s  (total 90s)
+  team: dedup-health qwen2.5:3b request 23, 7 rows, 1.5s  (total 91s)
+  team: dedup-dining qwen2.5:3b request 24, 5 rows, 4.6s  (total 96s)
+  team: dedup-utilities qwen2.5:3b request 25, 3 rows, 3.0s  (total 99s)
+  team: dedup-rent qwen2.5:3b request 26, 4 rows, 1.0s  (total 100s)
+  team (ledgerlock): net repair 90.6% (78/85 fixed, 1 broken) in 100s, 26 requests, 1.93 GB of models, dup kept 2, dropped 0, junk kept 0
+
+ledgerlock net repair 90.6% vs stock 61.2%: +29.4 points.
+wrote fight-card.md, fight-card.json, fight-log.jsonl and data/{stock,team}.clean.csv
+saved run: runs\20261128T204252879740Z  (compare two: uv run fight.py compare BEFORE AFTER)
+dashboard: http://localhost:8000  (admin key: make keys)
