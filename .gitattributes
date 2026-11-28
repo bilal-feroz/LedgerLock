@@ -1,0 +1,7 @@
+# Check every file out with LF, on every OS.
+# Git for Windows ships core.autocrlf=true, which checks fightnight/ and teams/stock/ out with
+# CRLF. The referee hashes those bytes, so a Windows checkout prints referee sha f9dd96db03c3
+# instead of the official f8ffb651e804, and the stock sha no longer matches 13571dac3037.
+* text=auto eol=lf
+# Upstream stores this one with CRLF. Leave its bytes alone: data/ is the referee's.
+data/sample.csv -text
