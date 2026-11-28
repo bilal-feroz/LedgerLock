@@ -63,5 +63,56 @@ gets LF. The kit could ship that `.gitattributes` itself.
 `check-card` asks whether the referee commit on the card is an ancestor of
 `mozilla-ai/otari-fight-night` main. A repo made with "Use this template" starts from a
 fresh root commit, so the last commit touching `fightnight/` is the entrant's own, which is
-not on mozilla-ai's main. Read from `fightnight/integrity.py`; confirmed against my own card
-further down.
+not on mozilla-ai's main. Confirmed: running `verify_card` from a clean clone of
+`mozilla-ai/otari-fight-night` against my seed 20261120 card gives
+
+```
+FAIL
+ - referee commit 33589fc is not on origin/main
+```
+
+and nothing else. The referee code sha on the card, `f8ffb651e804`, is exactly the sha of
+`fightnight/` at upstream `c90c3df`, the stock sha is the official `13571dac3037`, the model
+digest is official, the answer-key check is clean. So the check is right about the history and
+wrong about the code. Every entrant who followed "Use this template" will hit this. Keeping
+upstream's history instead would pass, at the cost of a repo that is no longer a template copy.
+
+**6. The same seed gives a different messy file hash on Windows.**
+`write_csv` opens files with the platform encoding, so the curly quotes in notes are written as
+cp1252 bytes on Windows and UTF-8 on macOS. Same rows, different bytes:
+
+| seed 20261120, ROWS=50, medium | messy file sha256 |
+|---|---|
+| macOS (the kit's example card) | `f244b6558da5` |
+| Windows (my card) | `bded790788be` |
+
+A judge comparing the "Messy file sha256" line across machines would think the files differ.
+
+## The model
+
+**7. Batch 10 makes rows bleed into each other.** With my first prompt at batch 10, the model
+wrote one row's values under another row's id: T0023 and T0028 swapped vendor, amount,
+category and note wholesale, and T0034 and T0038 did the same. Net repair 56.8% on seed
+20261120. The same prompt at batch 5: 89.8%, and faster (117 s against 252 s in my dev loop),
+because batch 10 with a 2,700-token prompt sat close to Ollama's 4,096-token context.
+
+**8. The model emptied clean notes.** Inside the one-stage prompt, T0023 came back with every
+cell right except the note, `reimbursable`, which it blanked. Same rows, every run. Fix: the
+note left `invert` for its own stage, which returns only `id` and `note`. Broken cells per seed
+went from 7/2/5 to 2/3/1.
+
+**9. A stray array after the answer.** The referee reads the last JSON array in a reply. Once
+the notes model ended its reply with `] ["drop": true]`. That one did not parse as an array of
+objects, so no harm, but if it had, the whole batch's answer would have been thrown away. Every
+prompt now ends with "write exactly one JSON array and stop".
+
+**10. Category from the name, not the table.** The model filed `Cable Depot` under utilities
+(cable sounds like a bill). The prompt now says to go by the table, not by what the name sounds
+like, and the output puts `category` right after `vendor`, the same order as the roster lines.
+
+## Otari
+
+**11. Context length is invisible.** `ollama ps` shows qwen2.5:3b loaded with a 4,096-token
+context. A request past it is truncated silently. The card's stage table shows prompt tokens per
+stage, which is how I worked out that batch 10 was close to the edge, but nothing on the card or
+in the dashboard says "this request was near or over the model's context".
