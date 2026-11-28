@@ -132,3 +132,15 @@ category swapped. Four came back fully fixed. In two, the model fixed one cell a
 other: seed 4242 T0009 kept the word `rent` in the amount, and seed 12345 T0017 got
 `309.85` right but wrote `drop` into the category. At 0.03 per row it costs about one cell a
 fight.
+
+**14. The kit's own tests fail once on Windows.** `uv run --group dev pytest -q` gives 83 passed,
+1 failed on a clean checkout:
+
+```
+FAILED tests/test_clean.py::test_clean_file_strips_bom_and_reads_latin1
+assert [{'id': '1', 'who': 'Zoë'}] == [{'id': '1', 'who': 'Zo�'}]
+```
+
+Same root cause as item 6: `clean_file` writes its output as UTF-8, and `read_csv` reads it back
+with the platform encoding (cp1252 on Windows). Passing `encoding="utf-8"` to both `open` calls
+in `corrupt.py` would fix this, item 3 and item 6 together.
