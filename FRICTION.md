@@ -107,7 +107,7 @@ objects, so no harm, but if it had, the whole batch's answer would have been thr
 prompt now ends with "write exactly one JSON array and stop".
 
 **10. Category from the name, not the table.** The model filed `Cable Depot` under utilities
-(cable sounds like a bill). The prompt now says to go by the table, not by what the name sounds
+(probably because "cable" sounds like a bill: both rows were Cable Depot). The prompt now says to go by the table, not by what the name sounds
 like, and the output puts `category` right after `vendor`, the same order as the roster lines.
 
 ## Otari
