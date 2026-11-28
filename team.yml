@@ -19,6 +19,12 @@ stages:
     batch: 5
     prompt: prompts/invert.md
 
+  - name: notes
+    type: map
+    model: qwen2.5:3b
+    batch: 10
+    prompt: prompts/notes.md
+
   - name: group
     type: route
     by: category
