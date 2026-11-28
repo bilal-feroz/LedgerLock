@@ -7,12 +7,15 @@ Before you hit record:
 - Docker Desktop running, `docker compose up -d` done, Ollama running.
 - Terminal at the repo root, font size up.
 - Open in tabs: `team.yml`, `prompts/invert.md`, `fightnight/corrupt.py`, the latest `fight-card.md`.
-- A fight takes about 6 minutes on this laptop. Start `SEED=12345 ROWS=50 uv run fight.py`
+- A fight takes about 4 minutes on this laptop. Start `SEED=12345 ROWS=50 uv run fight.py`
   at the top of the recording and cut while it runs, or show a run that already finished.
 
 ## 0:00 to 0:20, the thesis
 
-Show `fightnight/corrupt.py`, scroll past `_VENDORS`, `_CATEGORY_SYNONYMS`, `_messy_date`.
+Open `site/index.html` (serve it with `python -m http.server 8765 --directory site`, then
+http://localhost:8765; Otari already has port 8000) and let the intro play for its ten seconds: the messy row, the rule
+labels, the repair, the pull-back. It is your own page, so recording it is fine. Then flip to
+`fightnight/corrupt.py` and scroll past `_VENDORS`, `_CATEGORY_SYNONYMS`, `_messy_date`.
 Points:
 - The messy file is made by a public function with public tables.
 - Every corruption has a one-line inverse. We wrote the inverse as a prompt.
