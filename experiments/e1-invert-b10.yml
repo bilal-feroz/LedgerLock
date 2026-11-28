@@ -1,0 +1,17 @@
+# E1: invert at batch 10, the spec's starting point. Rows bleed into each other.
+name: e1-invert-b10
+stages:
+  - {name: invert, type: map, model: qwen2.5:3b, batch: 10, prompt: ../prompts/invert.md}
+  - name: group
+    type: route
+    by: category
+    to: {groceries: dedup-groceries, dining: dedup-dining, transport: dedup-transport, utilities: dedup-utilities, rent: dedup-rent, entertainment: dedup-entertainment, health: dedup-health, office: dedup-office, "*": dedup-other}
+  - {name: dedup-groceries, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-dining, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-transport, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-utilities, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-rent, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-entertainment, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-health, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-office, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
+  - {name: dedup-other, type: map, model: qwen2.5:3b, batch: 40, prompt: ../prompts/dedup.md}
