@@ -1,35 +1,44 @@
-# Your team. This is the file you edit.
+# LEDGERLOCK: the corruption is a known function, so the team is its inverse.
 #
-# Rows flow through the stages in order. Four stage types:
-#   map     one model, rows in batches of `batch`, with `prompt` as its instructions.
-#           A model may add keys (like a tag) or mark a row "drop": true.
-#   route   split rows by the value of a column (`by`) and send each group to the stage
-#           named in `to`. "*" catches the rest; without "*", unmatched rows pass through
-#           untouched (cheap: rows tagged ok skip every model). Targets run only on their group.
-#   vote    several `models` answer for one `column`; the majority wins, ties go to the first.
-#   verify  one model re-checks rows against the clean sample; `retry` re-sends rows it flags.
+# fightnight/corrupt.py is public and deterministic. Every corruption it applies has a
+# one-line inverse, and prompts/invert.md is those inverses plus the generator's own tables
+# (vendor roster, vendor -> category, category words, date shapes, amount shapes, junk rows).
+# The model does lookups, not guesses.
 #
-# Any Ollama model name works (it is pulled if missing). A model written as
-# otari-ai:<vendor>/<model> (for example otari-ai:openai/gpt-oss-120b) goes to otari.ai through the same gateway, costs money, and
-# the fight card marks those rows as not processed locally.
+#   invert   one pass, every column rule, junk rows marked for drop
+#   group    route by the category invert just wrote, so every copy of an id lands in
+#            the same small batch (category is a function of the vendor, so copies agree)
+#   dedup-*  one id-only pass per category: flags repeated ids, rewrites no values
 #
-# Prompts are markdown files; {sample} inside one is replaced by 20 clean reference rows.
-# The referee reads the last JSON array in each reply. Ids are never the model's to change.
-
-name: small-batches
-# The stock team with one change: batches of 5 instead of 10. On the reference machine that
-# alone took the cleaner from 21 lost rows to 0. Start here, then try a second model, a route,
-# a vote on the category column, or your own prompts. See teams/triage-and-route.yml for an
-# architecture that lost, and why.
+# One model, about 1.9 GB of weights.
+name: ledgerlock
 stages:
-  - name: clean
+  - name: invert
     type: map
     model: qwen2.5:3b
     batch: 5
-    prompt: prompts/clean.md
+    prompt: prompts/invert.md
 
-  - name: check
-    type: verify
-    model: qwen2.5:3b
-    batch: 5
-    prompt: prompts/check.md
+  - name: group
+    type: route
+    by: category
+    to:
+      groceries: dedup-groceries
+      dining: dedup-dining
+      transport: dedup-transport
+      utilities: dedup-utilities
+      rent: dedup-rent
+      entertainment: dedup-entertainment
+      health: dedup-health
+      office: dedup-office
+      "*": dedup-other
+
+  - {name: dedup-groceries, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-dining, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-transport, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-utilities, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-rent, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-entertainment, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-health, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-office, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
+  - {name: dedup-other, type: map, model: qwen2.5:3b, batch: 40, prompt: prompts/dedup.md}
