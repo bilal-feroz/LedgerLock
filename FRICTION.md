@@ -116,3 +116,19 @@ like, and the output puts `category` right after `vendor`, the same order as the
 context. A request past it is truncated silently. The card's stage table shows prompt tokens per
 stage, which is how I worked out that batch 10 was close to the edge, but nothing on the card or
 in the dashboard says "this request was near or over the model's context".
+
+## Noise
+
+**12. One seed, four stock scores.** Seed 20261120 was fought four times on this machine (two
+with each version of my prompts). The stock team, which never changed, scored 53.4%, 51.1%,
+40.9% and 43.2%: a 12.5-point spread on the same file. LEDGERLOCK scored 88.6% and 89.8% with
+the v3 prompt, 84.1% and 86.4% with v4. So any single delta on a card carries a few points of
+noise on our side and up to ten on stock's. That is why every number in the README is a mean of
+six fights, and why I cut the audit stage despite one good fight: +2.4 points on seed 12345 sits
+inside the 2.3 points between two runs of the same team.
+
+**13. Swapped rows are still the weak spot.** Six rows across the v4 fights had amount and
+category swapped. Four came back fully fixed. In two, the model fixed one cell and not the
+other: seed 4242 T0009 kept the word `rent` in the amount, and seed 12345 T0017 got
+`309.85` right but wrote `drop` into the category. At 0.03 per row it costs about one cell a
+fight.

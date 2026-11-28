@@ -93,9 +93,9 @@ DEV_ROWS = [
 
 # Fights run with an experiments/ team file, saved as results/exp-*/.
 EXPERIMENTS = {
-    "e2-invert-b5-no-dedup": {"what": "team.yml without the category route and dedup stages.", "verdict": "route kept", "kept": True},
-    "e4-invert-1.5b": {"what": "team.yml on qwen2.5:1.5b, 0.99 GB of weights.", "verdict": "cut", "kept": False},
-    "e3-invert-audit": {"what": "team.yml plus a verify stage with one retry.", "verdict": "cut", "kept": False},
+    "e2-invert-b5-no-dedup": {"what": "team.yml without the category route and dedup stages: 4 duplicate ids kept, so their repairs score nothing.", "verdict": "route kept", "kept": True},
+    "e4-invert-1.5b": {"what": "team.yml on qwen2.5:1.5b, 0.99 GB of weights. More repair per GB, far less repair.", "verdict": "cut", "kept": False},
+    "e3-invert-audit": {"what": "team.yml plus a verify stage with one retry. Inside the noise (two runs of team.yml on one seed differ by 2.3 points), and 47 s slower.", "verdict": "cut", "kept": False},
 }
 
 if __name__ == "__main__":
