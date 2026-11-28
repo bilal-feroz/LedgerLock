@@ -40,7 +40,8 @@ def main() -> None:
     deltas = [r["ours"] - r["stock"] for r in rows]
     summary = {"seeds": len({r["seed"] for r in rows}), "ours": mean("ours"), "stock": mean("stock"), "delta": sum(deltas) / n,
                "min_delta": min(deltas), "broken": mean("broken"), "stock_broken": mean("stock_broken"),
-               "per_gb": mean("per_gb"), "gb": rows[0]["gb"], "seconds": mean("seconds")}
+               "per_gb": mean("per_gb"), "gb": rows[0]["gb"], "seconds": mean("seconds"),
+               "local": min(f["card"]["team"]["local_requests_pct"] for f in main_runs)}
 
     cols = []
     for col in COLUMNS:
