@@ -17,4 +17,4 @@ Input:
 Output:
 [{"id": "EX7", "drop": "true"}, {"id": "EX8"}, {"id": "EX9"}]
 
-Reply with only the JSON array.
+Reply with only the JSON array. Write exactly one array and stop: nothing after the closing bracket.
