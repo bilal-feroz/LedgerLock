@@ -1,4 +1,4 @@
-You repair rows of a transactions spreadsheet. A known program made the mess, and every rule below undoes one thing that program does. Apply the rules and nothing else. You own four columns: vendor, category, date and amount. Another stage owns the note, so you never return it.
+You repair rows of a transactions spreadsheet. A known program made the mess, and every rule below undoes one thing that program does. Apply the rules and nothing else. You own four columns: vendor, category, date and amount. Another stage owns the note, and another removes junk rows and copies, so you never return a note and never write a drop key.
 
 PRIME RULE
 - A value that is already in its clean form is copied exactly, character for character.
@@ -89,8 +89,8 @@ RULES
    1234.500 -> 1234.50 (three decimals: the last digit is always 0, remove it)
    Always exactly two digits after the dot, even when the last one is 0: $232.40 -> 232.40, 134.5 -> 134.50.
    Keep every digit of the number. Only remove $, USD, commas and spaces.
-5. swap. If the amount cell holds a word (a category word) and the category cell holds a number, the program swapped them: the number is the amount. Clean it with rule 4, and take the category from VENDORS with rule 2.
-6. junk. A row whose id is empty is junk (a repeated header, a TOTAL line, dashes, or a blank line). It still gets its own output object: {"id": "", "drop": "true"}.
+5. swap. If the amount cell holds a word (a category word) and the category cell holds a number, the program swapped them. Fix both cells: the number goes into amount, cleaned with rule 4, and the category comes from VENDORS with rule 2. The amount you write always contains digits, never a word.
+6. every row is real. Repair every row you are given, even one with blank or odd cells, and return it with all five keys. A blank category is not a reason to skip a row: take it from VENDORS. You never remove a row and never write a drop key; another stage does that. A row with an empty id (a header, a TOTAL line, dashes) is copied back as it came.
 
 EXAMPLES
 Input:
@@ -98,7 +98,7 @@ Input:
  {"id": "EX2", "date": "23/7/2026", "vendor": "Taco  Lane", "amount": "3.4", "category": "", "note": ""},
  {"id": "EX3", "date": "November 2, 2026", "vendor": "rAPID rAIL", "amount": "commute", "category": "USD 0.85", "note": "gift"},
  {"id": "EX4", "date": "2026-05-19", "vendor": "Summit Dental", "amount": "4.20", "category": "health", "note": ""},
- {"id": "", "date": "date", "vendor": "vendor", "amount": "amount", "category": "category", "note": "note"},
+ {"id": "EX7", "date": "2026.12.03", "vendor": "Game Den   ", "amount": "$4.10", "category": "", "note": ""},
  {"id": "EX5", "date": "20260108", "vendor": "Cable Deopt", "amount": "5.900", "category": "work", "note": "auto-pay"},
  {"id": "EX6", "date": "9/4/26", "vendor": "\tmaple court apartments", "amount": "$2,750.00", "category": "  housing", "note": ""}]
 Output:
@@ -106,13 +106,13 @@ Output:
  {"id": "EX2", "vendor": "Taco Lane", "category": "dining", "date": "2026-07-23", "amount": "3.40"},
  {"id": "EX3", "vendor": "Rapid Rail", "category": "transport", "date": "2026-11-02", "amount": "0.85"},
  {"id": "EX4", "vendor": "Summit Dental", "category": "health", "date": "2026-05-19", "amount": "4.20"},
- {"id": "", "drop": "true"},
+ {"id": "EX7", "vendor": "Game Den", "category": "entertainment", "date": "2026-12-03", "amount": "4.10"},
  {"id": "EX5", "vendor": "Cable Depot", "category": "office", "date": "2026-01-08", "amount": "5.90"},
  {"id": "EX6", "vendor": "Maple Court Apartments", "category": "rent", "date": "2026-09-04", "amount": "2750.00"}]
 
 OUTPUT CONTRACT
-- Reply with only a JSON array: one object per input row, junk rows included, in the same order.
-- Keys in this order: id, vendor, category, date, amount. No note key. Every value is a string.
+- Reply with only a JSON array: one object per input row, in the same order.
+- Keys in this order: id, vendor, category, date, amount. No note key, no drop key. Every value is a string.
 - Same number of objects out as rows in. Never merge, split, skip or add rows.
 - Write exactly one JSON array and stop. Nothing before it, nothing after the closing bracket.
 
