@@ -5,182 +5,254 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LEDGERLOCK, a Fight Night team that runs the generator backwards</title>
 <meta name="description" content="A one-model Otari Fight Night team. The messy CSV comes from a public function, so the prompts are its inverse.">
+<meta name="theme-color" content="#0b0b0b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script>
+  // Pick the intro mode before first paint: anim, static (?static, ?t=, reduced motion) or
+  // fallback (no WebGL). If the module never arrives, fall back after 5 s.
+  (function () {
+    var q = location.search, html = document.documentElement, mode = "anim";
+    var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (q.indexOf("static") !== -1 || reduced || /[?&]t=/.test(q)) mode = "static";
+    var gl = false;
+    try { var c = document.createElement("canvas"); gl = !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) {}
+    if (!gl) mode = "fallback";
+    window.__introMode = mode;
+    html.classList.add("intro-" + mode);
+    if (mode !== "fallback") setTimeout(function () {
+      if (window.__introReady) return;
+      window.__introMode = "fallback";
+      html.classList.remove("intro-anim", "intro-static");
+      html.classList.add("intro-fallback");
+      window.dispatchEvent(new Event("intro-fallback"));
+    }, 5000);
+  })();
+</script>
 <style>
   :root {
-    --bg: #f7f4ee;
-    --card: #fdfbf7;
-    --raised: #efe9df;
-    --line: rgba(31, 27, 22, 0.08);
-    --line-strong: rgba(31, 27, 22, 0.14);
-    --text: #1f1b16;
-    --text-2: #5e554a;
-    --muted: #7b7266;
-    --accent: #1d6b4f;
-    --accent-ink: #175a42;
-    --stock: #cfc6b8;
-    --red: #a8432e;
+    --bg: #0b0b0b;
+    --card: #111111;
+    --raised: #181818;
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --text: #f2f2f2;
+    --text-2: #8a8a8a;
+    --muted: #5a5a5a;
+    --accent: #ff8a4c;
+    --stock: #3a3a3a;
     --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 400 15px/22px var(--sans);
-    font-feature-settings: "tnum" 1;
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/22px var(--sans); font-feature-settings: "tnum" 1; overflow-x: hidden; }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   a { color: inherit; }
   .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
   .mono { font-family: var(--mono); }
-  .num { font-variant-numeric: tabular-nums; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-  /* nav */
-  nav { height: 64px; display: flex; align-items: center; justify-content: space-between; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: 0.04em; text-decoration: none; }
-  .brand-mark { width: 20px; height: 20px; border: 1.5px solid var(--text); border-radius: 4px; position: relative; }
-  .brand-mark::before, .brand-mark::after { content: ""; position: absolute; left: 3px; right: 3px; height: 1.5px; background: var(--text); }
-  .brand-mark::before { top: 5px; }
-  .brand-mark::after { top: 10px; }
-  .links { display: flex; align-items: center; gap: 24px; font-size: 14px; color: var(--text-2); }
-  .links a { text-decoration: none; transition: color 140ms var(--ease); }
-  .links a:hover { color: var(--text); }
   .btn {
     display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px;
-    border-radius: 8px; font: 500 15px/1 var(--sans); text-decoration: none;
+    border-radius: 8px; font: 500 15px/1 var(--sans); text-decoration: none; border: 1px solid transparent;
     transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
   }
   .btn:active { transform: scale(0.98); }
-  .btn-primary { background: var(--text); color: var(--card); }
-  .btn-primary:hover { background: #3a332b; }
-  .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--line-strong); }
-  .btn-secondary:hover { background: var(--raised); }
-  .btn-sm { height: 36px; padding: 0 16px; font-size: 14px; }
-  a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-primary { background: var(--text); color: var(--bg); }
+  .btn-primary:hover { background: #d6d6d6; }
+  .btn-secondary { background: transparent; color: var(--text); border-color: var(--line-strong); }
+  .btn-secondary:hover { background: rgba(255, 255, 255, 0.06); }
+  .btn-sm { height: 32px; padding: 0 14px; font-size: 13px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
-  /* hero */
-  .hero { padding: 96px 0 96px; }
-  .hero-text { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; margin-bottom: 64px; }
-  .eyebrow { font: 400 13px/20px var(--mono); color: var(--muted); margin: 0 0 20px; }
-  h1 { font-weight: 500; font-size: 60px; line-height: 1.04; letter-spacing: -0.03em; margin: 0; max-width: 13em; }
-  .lede { font-size: 18px; line-height: 28px; color: var(--text-2); max-width: 34rem; margin: 0 0 32px; }
-  .hero-side { padding-bottom: 8px; }
-  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  /* ---------- the intro hero ---------- */
+  .intro { position: relative; height: 100vh; height: 100svh; min-height: 640px; max-height: 1100px; overflow: hidden; background: var(--bg); }
+  #intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .intro nav { position: absolute; top: 0; left: 0; right: 0; height: 56px; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+  .brand { display: inline-flex; align-items: center; text-decoration: none; }
+  .brand-mark { width: 18px; height: 18px; border: 1.5px solid var(--text); border-radius: 4px; position: relative; }
+  .brand-mark::before, .brand-mark::after { content: ""; position: absolute; left: 3px; right: 3px; height: 1.5px; background: var(--text); }
+  .brand-mark::before { top: 4px; }
+  .brand-mark::after { top: 9px; }
+  .links { display: flex; align-items: center; gap: 24px; font-size: 13px; color: var(--text-2); }
+  .links a { text-decoration: none; transition: color 140ms var(--ease); }
+  .links a:hover { color: var(--text); }
 
-  /* the ledger strip, the one bright element */
-  .ledger {
-    background: var(--card);
-    border: 1px solid var(--line-strong);
-    border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(31, 27, 22, 0.06);
-    overflow: hidden;
-  }
-  .ledger-head { display: flex; justify-content: space-between; align-items: center; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--line); font: 400 12px/16px var(--mono); color: var(--muted); }
-  .ledger-head strong { font-weight: 500; color: var(--text-2); }
+  .intro-frame { position: absolute; top: 56px; left: 24px; right: 24px; bottom: 24px; pointer-events: none; z-index: 2; }
+  .intro-frame .fl { position: absolute; background: rgba(255, 255, 255, 0.14); }
+  .intro-frame .t, .intro-frame .b { left: 0; right: 0; height: 1px; }
+  .intro-frame .t { top: 0; transform-origin: left center; }
+  .intro-frame .b { bottom: 0; transform-origin: right center; }
+  .intro-frame .l, .intro-frame .r { top: 0; bottom: 0; width: 1px; }
+  .intro-frame .l { left: 0; transform-origin: center bottom; }
+  .intro-frame .r { right: 0; transform-origin: center top; }
+  .intro-frame .tick { position: absolute; width: 12px; height: 12px; border: 0 solid rgba(255, 255, 255, 0.5); }
+  .intro-frame .tl { top: -6px; left: -6px; border-top-width: 1px; border-left-width: 1px; }
+  .intro-frame .tr { top: -6px; right: -6px; border-top-width: 1px; border-right-width: 1px; }
+  .intro-frame .bl { bottom: -6px; left: -6px; border-bottom-width: 1px; border-left-width: 1px; }
+  .intro-frame .br { bottom: -6px; right: -6px; border-bottom-width: 1px; border-right-width: 1px; }
+  .intro-labels { position: absolute; top: 56px; left: 24px; right: 24px; height: 32px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 16px; font: 400 11px/16px var(--mono); color: var(--muted); z-index: 3; pointer-events: none; letter-spacing: 0.02em; }
+  .intro-labels span:nth-child(1) { color: var(--text-2); }
+  .intro-labels span:nth-child(3) { text-align: right; }
+
+  .intro-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .intro-overlay > * { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+  .intro-tag { font: 400 13px/16px var(--mono); color: var(--text-2); white-space: nowrap; }
+  .intro-tag .a, .intro-tag .b { transition: opacity 300ms var(--ease); }
+  .intro-tag .b { position: absolute; left: 0; top: 0; opacity: 0; color: var(--text); }
+  .intro-tag.inv .a { opacity: 0; }
+  .intro-tag.inv .b { opacity: 1; }
+  .intro-rule { font: 400 11px/16px var(--mono); color: var(--text-2); white-space: pre; transition: opacity 260ms var(--ease); }
+  .intro-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--accent); transition: opacity 200ms var(--ease); }
+  .intro-dot.pulse::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--accent); animation: dot-pulse 900ms var(--ease) both; }
+  @keyframes dot-pulse { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(1.8); opacity: 0; } }
+  .intro-scan { width: 1px; height: 1px; background: rgba(255, 255, 255, 0.55); transition: opacity 160ms linear; }
+  .intro-note { font: 400 11px/16px var(--mono); color: var(--text-2); white-space: nowrap; transition: opacity 300ms var(--ease); }
+
+  .intro-copy { position: absolute; left: 56px; bottom: 64px; max-width: 780px; z-index: 4; }
+  .intro h1 { font-weight: 300; font-size: 60px; line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 20px; color: var(--text-2); }
+  .intro h1 .bright { color: var(--text); font-weight: 400; }
+  .intro-nums { font: 400 13px/20px var(--mono); color: var(--text-2); margin: 0 0 24px; min-height: 20px; }
+  .intro-nums b { font-weight: 400; color: var(--text); }
+  .intro-nums .d { color: var(--accent); }
+  .intro-nums .sep { color: var(--muted); padding: 0 8px; }
+  .intro-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .intro-cue { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 4; font: 400 11px/16px var(--mono); color: var(--muted); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .intro-cue::after { content: ""; width: 1px; height: 24px; background: rgba(255, 255, 255, 0.2); }
+  .intro-skip { position: absolute; right: 44px; bottom: 40px; z-index: 5; background: none; border: 0; padding: 4px 0; font: 400 11px/16px var(--mono); color: var(--text-2); cursor: pointer; transition: color 140ms var(--ease); }
+  .intro-skip:hover { color: var(--text); }
+  .intro-skip::before { content: "("; }
+  .intro-skip::after { content: ")"; }
+
+  /* timeline states, toggled by the script */
+  .intro-anim .intro-frame .fl { transform: scale(0); transition: transform 500ms var(--ease); }
+  .intro-anim .intro-frame .tick, .intro-anim .intro-labels { opacity: 0; transition: opacity 400ms var(--ease) 200ms; }
+  .intro-anim .s-frame .intro-frame .fl { transform: scale(1); }
+  .intro-anim .s-frame .intro-frame .tick, .intro-anim .s-frame .intro-labels { opacity: 1; }
+  .intro-anim .intro-copy h1, .intro-anim .intro-nums, .intro-anim .intro-actions { opacity: 0; transform: translateY(10px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
+  .intro-anim .intro-actions, .intro-anim .intro-cue { pointer-events: none; }
+  .intro-anim .s-head .intro-copy h1, .intro-anim .s-nums .intro-nums, .intro-anim .s-act .intro-actions { opacity: 1; transform: none; pointer-events: auto; }
+  .intro-anim .intro-cue { opacity: 0; transition: opacity 700ms var(--ease); }
+  .intro-anim .s-cue .intro-cue { opacity: 1; pointer-events: auto; }
+  .no-trans, .no-trans * { transition: none !important; }
+
+  /* no WebGL, or the module never loaded: the static ledger table is the hero */
+  .intro-fallback .intro { height: auto; min-height: 0; padding: 120px 0 64px; }
+  .intro-fallback #intro-canvas, .intro-fallback .intro-overlay, .intro-fallback .intro-skip, .intro-fallback .intro-cue, .intro-fallback .intro-frame, .intro-fallback .intro-labels { display: none; }
+  .intro-fallback .intro-copy { position: relative; left: auto; bottom: auto; max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  .intro-hero-table { display: none; max-width: 1200px; margin: 48px auto 0; padding: 0 32px; }
+  .intro-fallback .intro-hero-table { display: block; }
+  .intro-fallback #rows { display: none; }
+
+  /* ---------- sections ---------- */
+  section { padding: 96px 0; border-top: 1px solid var(--line); }
+  .section-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; margin-bottom: 48px; }
+  h2 { font-weight: 400; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
+  .section-head p { margin: 0; font-size: 16px; line-height: 26px; color: var(--text-2); max-width: 40rem; }
+
+  /* the ledger table */
+  .ledger { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .ledger-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--line); font: 400 12px/16px var(--mono); color: var(--text-2); }
+  .ledger-head strong { font-weight: 500; color: var(--text); }
   .ledger table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .ledger th { font: 400 12px/16px var(--mono); color: var(--muted); text-align: left; padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
+  .ledger th { font: 400 12px/16px var(--mono); color: var(--text-2); text-align: left; padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
   .ledger th:first-child, .ledger td:first-child { padding-left: 20px; }
-  .ledger td { vertical-align: top; padding: 12px; border-bottom: 1px solid var(--line); background-image: linear-gradient(var(--line), var(--line)); background-size: 1px 100%; background-repeat: no-repeat; background-position: left top; }
-  .ledger td:first-child { background-image: none; }
+  .ledger td { vertical-align: top; padding: 12px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .ledger td:first-child { border-left: 0; }
   .ledger tr:last-child td { border-bottom: 0; }
-  .was { display: block; font: 400 12px/16px var(--mono); color: var(--muted); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 1.5px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .was { display: block; font: 400 12px/16px var(--mono); color: var(--muted); text-decoration: line-through; text-decoration-color: var(--text-2); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
   .is { display: block; font: 500 13px/20px var(--mono); color: var(--text); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kept { display: block; font: 400 13px/20px var(--mono); color: var(--text-2); margin-top: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rule { display: inline-block; margin-top: 4px; font: 400 11px/16px var(--mono); color: var(--red); }
-  .row-id { font: 400 12px/16px var(--mono); color: var(--muted); }
-  .junk td { color: var(--muted); }
-  .junk .was { text-decoration-color: var(--red); }
+  .rule { display: flex; align-items: center; gap: 6px; margin-top: 4px; font: 400 11px/16px var(--mono); color: var(--text-2); }
+  .rule::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex: none; }
+  .rule.drop::before { background: var(--muted); }
   .ledger-foot { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raised); font: 400 12px/16px var(--mono); color: var(--text-2); }
   .ledger-foot span { white-space: nowrap; }
 
-  /* sections */
-  section { padding: 96px 0; border-top: 1px solid var(--line); }
-  .section-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; margin-bottom: 48px; }
-  h2 { font-weight: 500; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
-  .section-head p { margin: 0; font-size: 16px; line-height: 26px; color: var(--text-2); max-width: 40rem; }
-
   /* stats */
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
   .stat-label { font-size: 13px; line-height: 20px; color: var(--text-2); margin-bottom: 12px; }
-  .stat-value { font-size: 32px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
-  .stat-value.accent { color: var(--accent-ink); }
-  .stat-note { font: 400 12px/16px var(--mono); color: var(--muted); margin-top: 12px; }
+  .stat-value { font-size: 32px; line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .stat-value.accent { color: var(--accent); }
+  .stat-note { font: 400 12px/16px var(--mono); color: var(--text-2); margin-top: 12px; }
 
   /* chart */
   .board { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 16px; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
   .panel-title { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 24px; }
   .panel-title h3 { margin: 0; font-size: 15px; font-weight: 500; }
-  .legend { display: flex; gap: 16px; font: 400 12px/16px var(--mono); color: var(--muted); }
+  .legend { display: flex; gap: 16px; font: 400 12px/16px var(--mono); color: var(--text-2); }
   .legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
   .chart { position: relative; }
-  .chart-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 72px; align-items: center; gap: 16px; height: 56px; }
+  .chart-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 72px; align-items: center; gap: 16px; height: 56px; }
   .chart-seed { font: 400 12px/16px var(--mono); color: var(--text-2); }
   .bars { position: relative; height: 32px; }
   .bar { position: absolute; left: 0; height: 12px; border-radius: 0 3px 3px 0; }
   .bar.stock { top: 2px; background: var(--stock); }
-  .bar.ours { top: 18px; background: var(--accent); }
-  .bar-val { position: absolute; font: 400 11px/12px var(--mono); color: var(--muted); padding-left: 8px; white-space: nowrap; }
+  .bar.ours { top: 18px; background: var(--text); }
+  .bar-val { position: absolute; font: 400 11px/12px var(--mono); color: var(--text-2); padding-left: 8px; white-space: nowrap; }
   .bar-val.stock { top: 2px; }
-  .bar-val.ours { top: 18px; color: var(--accent-ink); }
-  .chart-delta { font: 500 13px/20px var(--mono); text-align: right; color: var(--text); }
-  .grid-lines { position: absolute; inset: 0 88px 0 112px; pointer-events: none; }
+  .bar-val.ours { top: 18px; color: var(--text); }
+  .chart-delta { font: 400 13px/20px var(--mono); text-align: right; color: var(--accent); }
+  .grid-lines { position: absolute; inset: 0 88px 0 128px; pointer-events: none; }
   .grid-lines span { position: absolute; top: 0; bottom: 24px; border-left: 1px solid var(--line); }
   .grid-lines em { position: absolute; bottom: 0; transform: translateX(-50%); font: 400 11px/16px var(--mono); font-style: normal; color: var(--muted); }
   .chart-axis { height: 24px; }
-  .chart-foot { margin-top: 16px; font: 400 12px/18px var(--mono); color: var(--muted); }
-
+  .chart-foot { margin: 16px 0 0; font: 400 12px/18px var(--mono); color: var(--text-2); }
   .col-list { list-style: none; margin: 0; padding: 0; }
   .col-list li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 12px; align-items: center; height: 40px; }
   .col-name { font: 400 13px/20px var(--mono); color: var(--text-2); }
   .col-track { position: relative; height: 6px; background: var(--raised); border-radius: 3px; }
-  .col-track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
-  .col-track s { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--stock); text-decoration: none; }
+  .col-track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--text); }
+  .col-track s { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--text-2); text-decoration: none; }
   .col-val { font: 400 13px/20px var(--mono); text-align: right; }
-  .col-note { margin-top: 16px; font: 400 12px/18px var(--mono); color: var(--muted); }
+  .col-note { margin: 16px 0 0; font: 400 12px/18px var(--mono); color: var(--text-2); }
 
   /* pipeline */
-  .owners { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .owners { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   .owners th, .owners td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .owners thead th { font: 400 12px/16px var(--mono); color: var(--muted); background: var(--raised); }
+  .owners thead th { font: 400 12px/16px var(--mono); color: var(--text-2); background: var(--raised); }
   .owners tr:last-child td { border-bottom: 0; }
   .owners .stage { font: 500 14px/20px var(--mono); white-space: nowrap; }
-  .owners .kind { display: block; font: 400 12px/16px var(--mono); color: var(--muted); margin-top: 4px; white-space: nowrap; }
-  .owners thead th.why { font: 400 12px/16px var(--mono); color: var(--muted); }
+  .owners .kind { display: block; font: 400 12px/16px var(--mono); color: var(--text-2); margin-top: 4px; white-space: nowrap; }
   .owners .cell { text-align: center; width: 72px; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
   .dot.off { background: transparent; border: 1px solid var(--line-strong); }
-  .owners .why { color: var(--text-2); font-size: 14px; line-height: 21px; }
+  .owners td.why { color: var(--text-2); font-size: 14px; line-height: 21px; }
 
   /* inverse table */
   .inverse { width: 100%; border-collapse: collapse; }
-  .inverse th { font: 400 12px/16px var(--mono); color: var(--muted); text-align: left; padding: 0 16px 12px 0; border-bottom: 1px solid var(--line-strong); }
+  .inverse th { font: 400 12px/16px var(--mono); color: var(--text-2); text-align: left; padding: 0 16px 12px 0; border-bottom: 1px solid var(--line-strong); }
   .inverse td { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; line-height: 21px; }
   .inverse td:first-child { width: 22%; }
-  .inverse .rate { display: block; font: 400 12px/16px var(--mono); color: var(--muted); margin-top: 4px; }
+  .inverse .rate { display: block; font: 400 12px/16px var(--mono); color: var(--text-2); margin-top: 4px; }
   .inverse .ex { font: 400 13px/20px var(--mono); white-space: nowrap; }
-  .inverse .ex s { color: var(--muted); text-decoration-color: var(--red); text-decoration-thickness: 1.5px; }
+  .inverse .ex s { color: var(--muted); text-decoration-color: var(--text-2); }
   .inverse .ex .arrow { color: var(--muted); padding: 0 8px; }
   .inverse .how { color: var(--text-2); }
   .inverse .who { font: 400 12px/20px var(--mono); color: var(--text-2); white-space: nowrap; }
 
   /* experiments */
   .exp { width: 100%; border-collapse: collapse; }
-  .exp th { font: 400 12px/16px var(--mono); color: var(--muted); text-align: left; padding: 0 16px 12px 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+  .exp th { font: 400 12px/16px var(--mono); color: var(--text-2); text-align: left; padding: 0 16px 12px 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
   .exp th.r, .exp td.r { text-align: right; }
   .exp td { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; line-height: 21px; }
   .exp .v { font: 400 13px/21px var(--mono); white-space: nowrap; }
   .exp .what { color: var(--text-2); }
   .exp .verdict { font: 500 12px/21px var(--mono); white-space: nowrap; }
-  .exp .verdict.v-kept { color: var(--accent-ink); }
+  .exp .verdict.v-kept { color: var(--text); }
   .exp .verdict.v-cut { color: var(--muted); }
-  .exp-foot { margin-top: 16px; font: 400 12px/18px var(--mono); color: var(--muted); max-width: 52rem; }
+  .exp-foot { margin-top: 16px; font: 400 12px/18px var(--mono); color: var(--text-2); max-width: 52rem; }
 
   /* friction */
   .notes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -189,40 +261,65 @@
   .note-card p { margin: 0; font-size: 14px; line-height: 22px; color: var(--text-2); }
   .note-card code { font: 400 12px/18px var(--mono); background: var(--raised); padding: 2px 4px; border-radius: 4px; color: var(--text); }
 
-  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; font: 400 12px/18px var(--mono); color: var(--muted); }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; font: 400 12px/18px var(--mono); color: var(--text-2); }
   footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 
-  .motion .reveal { opacity: 0; transform: translateY(8px); transition: opacity 400ms var(--ease), transform 400ms var(--ease); }
-  .motion .reveal.in { opacity: 1; transform: none; }
-
   @media (max-width: 960px) {
-    .hero-text, .section-head, .board { grid-template-columns: 1fr; }
-    .hero { padding: 48px 0 64px; }
-    .hero-text { gap: 24px; margin-bottom: 40px; }
-    h1 { font-size: 40px; }
+    .section-head, .board { grid-template-columns: 1fr; }
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .notes-grid { grid-template-columns: 1fr; }
     .links .hide-sm { display: none; }
     .ledger .c-note { display: none; }
+    .intro h1 { font-size: 48px; }
   }
   @media (max-width: 640px) {
     .wrap { padding: 0 20px; }
     section { padding: 64px 0; }
-    h1 { font-size: 36px; }
+    .intro nav { padding: 0 20px; }
+    .intro-frame, .intro-labels { left: 12px; right: 12px; }
+    .intro-frame { bottom: 12px; }
+    .intro-labels { grid-template-columns: 1fr 1fr; padding: 0 12px; }
+    .intro-labels span:nth-child(2) { display: none; }
+    .intro-copy { left: 28px; right: 28px; bottom: 52px; }
+    .intro h1 { font-size: 32px; line-height: 1.08; margin-bottom: 16px; }
+    .intro-nums { font-size: 12px; margin-bottom: 20px; }
+    .intro-nums .sep { padding: 0 4px; }
+    .intro-cue { display: none; }
+    .intro-skip { right: 28px; bottom: 20px; }
+    .intro-fallback .intro-copy { padding: 0 20px; }
+    .intro-hero-table { padding: 0 20px; }
+    .stats { gap: 12px; }
+    .stat { padding: 16px; }
+    .stat-value { font-size: 26px; }
     .ledger .c-cat { display: none; }
+    .ledger-head span:last-child { display: none; }
     .inverse td:nth-child(3), .inverse th:nth-child(3) { display: none; }
-    .exp td:nth-child(2), .exp th:nth-child(2) { display: none; }
-    .owners .why { display: none; }
-    .chart-row { grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 12px; }
-    .grid-lines { inset: 0 68px 0 84px; }
+    .inverse .ex { white-space: normal; }
+    .inverse .who { white-space: normal; }
+    .inverse td, .inverse th { padding-right: 10px; }
+    .exp td:nth-child(2), .exp th:nth-child(2), .exp td:nth-child(5), .exp th:nth-child(5) { display: none; }
+    .exp .v, .exp .verdict, .exp th { white-space: normal; }
+    .exp td, .exp th { padding-right: 10px; }
+    .owners th.why, .owners td.why { display: none; }
+    .owners th, .owners td { padding: 10px 6px; }
+    .owners th:first-child, .owners td:first-child { padding-left: 12px; }
+    .owners .cell { width: auto; }
+    .owners .stage { font-size: 13px; }
+    .owners .kind { white-space: normal; font-size: 11px; }
+    .owners thead th.cell { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; }
+    .chart-row { grid-template-columns: 72px minmax(0, 1fr) 48px; gap: 8px; }
+    .grid-lines { inset: 0 56px 0 80px; }
+    .panel { padding: 16px; }
+    .legend { flex-direction: column; gap: 4px; }
   }
 </style>
 </head>
 <body>
 
-<div class="wrap">
-  <nav>
-    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>LEDGERLOCK</a>
+<header class="intro" id="intro">
+  <canvas id="intro-canvas" aria-hidden="true"></canvas>
+  <nav aria-label="Site">
+    <a class="brand" href="#intro" aria-label="LEDGERLOCK"><span class="brand-mark" aria-hidden="true"></span></a>
     <div class="links">
       <a class="hide-sm" href="#results">Results</a>
       <a class="hide-sm" href="#team">Team</a>
@@ -231,23 +328,43 @@
       <a class="btn btn-secondary btn-sm" href="https://github.com/bilal-feroz/LedgerLock">GitHub</a>
     </div>
   </nav>
-
-  <header class="hero" id="top">
-    <div class="hero-text reveal">
-      <div>
-        <p class="eyebrow">Otari Fight Night, Jam Sesh #1</p>
-        <h1>The mess comes from a public function. We wrote its inverse.</h1>
-      </div>
-      <div class="hero-side">
-      <p class="lede">LEDGERLOCK is a one-model team that cleans the Fight Night CSV by undoing each corruption in <span class="mono">corrupt.py</span>, using the generator's own tables. Every repair traces back to a rule. Every request stays on this machine.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/bilal-feroz/LedgerLock/blob/main/team.yml">Read the team file</a>
-        <a class="btn btn-secondary" href="https://github.com/bilal-feroz/LedgerLock/blob/main/SUBMISSION.md">See the fight card</a>
-      </div>
-      </div>
+  <div class="intro-frame" aria-hidden="true"><i class="fl t"></i><i class="fl r"></i><i class="fl b"></i><i class="fl l"></i><b class="tick tl"></b><b class="tick tr"></b><b class="tick bl"></b><b class="tick br"></b></div>
+  <div class="intro-labels" aria-hidden="true"><span>LEDGERLOCK</span><span>fightnight/corrupt.py</span><span id="intro-model">qwen2.5:3b</span></div>
+  <div class="intro-overlay" aria-hidden="true">
+    <span class="intro-tag" id="intro-tag"><span class="a">corrupt(row)</span><span class="b">corrupt&#8315;&sup1;(row)</span></span>
+    <span class="intro-rule">r3  14 is 13 or more, so it is the day</span>
+    <span class="intro-rule">r1  roster lookup</span>
+    <span class="intro-rule">r4  strip $</span>
+    <span class="intro-rule">r2  read off the vendor</span>
+    <span class="intro-dot"></span>
+    <span class="intro-dot"></span>
+    <span class="intro-dot"></span>
+    <span class="intro-dot"></span>
+    <span class="intro-scan" id="intro-scan"></span>
+    <span class="intro-note" id="intro-junk">(r6) junk row dropped</span>
+    <span class="intro-note" id="intro-dup">(dedup) same id, kept once</span>
+  </div>
+  <p class="sr-only">Animation: one messy expense row, 14/3/2026, wHOLE hARVEST mARKET, $84.20, GROCERY, labelled corrupt(row). A scan line names the rule that undoes each cell, the label becomes the inverse, corrupt to the minus one of row, and the cells turn into 2026-03-14, Whole Harvest Market, 84.20, groceries. The view pulls back to show it is one of many rows on a ledger, which snap clean in a wave, while a TOTAL junk row drifts away and two rows with the same id merge.</p>
+  <div class="intro-copy">
+    <h1>The mess comes from a public function. We wrote its <span class="bright">inverse</span>.</h1>
+    <p class="intro-nums" id="intro-nums"></p>
+    <div class="intro-actions">
+      <a class="btn btn-primary" href="https://github.com/bilal-feroz/LedgerLock/blob/main/team.yml">Read the team file</a>
+      <a class="btn btn-secondary" href="https://github.com/bilal-feroz/LedgerLock/blob/main/SUBMISSION.md">See the fight card</a>
     </div>
+  </div>
+  <a class="intro-cue" href="#rows">scroll</a>
+  <button class="intro-skip" id="intro-skip" type="button">skip</button>
+  <div class="intro-hero-table" id="intro-hero-table"></div>
+</header>
 
-    <div class="ledger reveal" role="img" aria-label="Three messy rows with each wrong cell struck through and its clean value written beneath, with the rule that justified the change">
+<section id="rows">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Five rows from the real fights</h2>
+      <p>The animation shows one row. These are messy rows from the fight files, each wrong cell struck through, with the clean value under it and the rule that produces it.</p>
+    </div>
+    <div class="ledger" id="ledger" role="img" aria-label="Five messy rows with each wrong cell struck through and its clean value written beneath, with the rule that produces it">
       <div class="ledger-head"><span><strong>messy.csv</strong> &rarr; team.clean.csv</span><span>rows from seeds 20261120, 4242, 12345</span></div>
       <table>
         <colgroup><col style="width:22%"><col style="width:26%"><col style="width:17%"><col class="c-cat" style="width:17%"><col class="c-note" style="width:18%"></colgroup>
@@ -262,14 +379,14 @@
           </tr>
           <tr>
             <td><span class="was">October 25, 2026</span><span class="is">2026-10-25</span><span class="rule">r3 month name</span></td>
-            <td><span class="was">\tBlue Line Scooters</span><span class="is">Blue Line Scooters</span><span class="rule">r1 trim</span></td>
+            <td><span class="was">&#92;tBlue Line Scooters</span><span class="is">Blue Line Scooters</span><span class="rule">r1 trim</span></td>
             <td><span class="was">11.35 USD</span><span class="is">11.35</span><span class="rule">r4 strip USD</span></td>
             <td class="c-cat"><span class="was">Travel</span><span class="is">transport</span><span class="rule">r2 from vendor</span></td>
             <td class="c-note"><span class="kept">&nbsp;</span></td>
           </tr>
           <tr>
             <td><span class="was">16/6/2026</span><span class="is">2026-06-16</span><span class="rule">r3 16 is 13 or more, day</span></td>
-            <td><span class="was">\tNorthside Power</span><span class="is">Northside Power</span><span class="rule">r1 trim</span></td>
+            <td><span class="was">&#92;tNorthside Power</span><span class="is">Northside Power</span><span class="rule">r1 trim</span></td>
             <td><span class="was">USD 96.37</span><span class="is">96.37</span><span class="rule">r4 strip USD</span></td>
             <td class="c-cat"><span class="kept">utilities</span></td>
             <td class="c-note"><span class="was">&ldquo;monthly&rdquo;</span><span class="is">monthly</span><span class="rule">notes</span></td>
@@ -281,32 +398,32 @@
             <td class="c-cat"><span class="was">309.85</span><span class="is">health</span><span class="rule">r5 swap back</span></td>
             <td class="c-note"><span class="kept">&nbsp;</span></td>
           </tr>
-          <tr class="junk">
+          <tr>
             <td><span class="was">date</span></td>
             <td><span class="was">vendor</span></td>
             <td><span class="was">amount</span></td>
             <td class="c-cat"><span class="was">category</span></td>
-            <td class="c-note"><span class="was">note</span><span class="rule">r6 empty id, drop</span></td>
+            <td class="c-note"><span class="was">note</span><span class="rule drop">r6 empty id, drop</span></td>
           </tr>
         </tbody>
       </table>
       <div class="ledger-foot"><span>r1 vendor roster</span><span>r2 category from vendor</span><span>r3 date shape</span><span>r4 amount shape</span><span>r5 swap</span><span>r6 junk</span></div>
     </div>
-  </header>
-</div>
+  </div>
+</section>
 
 <section id="results">
   <div class="wrap">
-    <div class="section-head reveal">
+    <div class="section-head">
       <h2>Results</h2>
       <p id="results-lede">Official fights through Otari on this machine, ROWS=50 PRESET=medium. The stock team runs first on the same file every time, so every row is a fair pair.</p>
     </div>
-    <div class="stats reveal" id="stats"></div>
-    <div class="board reveal">
+    <div class="stats" id="stats"></div>
+    <div class="board">
       <div class="panel">
         <div class="panel-title">
           <h3>Net repair by seed</h3>
-          <div class="legend"><span><i style="background:var(--stock)"></i>stock</span><span><i style="background:var(--accent)"></i>LEDGERLOCK</span></div>
+          <div class="legend"><span><i style="background:var(--stock)"></i>stock</span><span><i style="background:var(--text)"></i>LEDGERLOCK</span></div>
         </div>
         <div class="chart" id="chart"></div>
         <p class="chart-foot" id="chart-foot"></p>
@@ -314,7 +431,7 @@
       <div class="panel">
         <div class="panel-title"><h3>Repair rate by column</h3></div>
         <ul class="col-list" id="cols"></ul>
-        <p class="col-note">Bar: LEDGERLOCK, mean over the seeds. Tick: stock. Blank notes cannot be recovered, which caps the note column.</p>
+        <p class="col-note">Bar: LEDGERLOCK, mean over the fights. Tick: stock. Blank notes cannot be recovered, which caps the note column.</p>
       </div>
     </div>
   </div>
@@ -322,22 +439,22 @@
 
 <section id="team">
   <div class="wrap">
-    <div class="section-head reveal">
+    <div class="section-head">
       <h2>Each stage owns its columns</h2>
       <p>The referee applies only the keys a model returns. A stage that returns only <span class="mono">id</span> and <span class="mono">note</span> cannot break a date, so every stage is told which columns are its own and returns nothing else.</p>
     </div>
-    <table class="owners reveal">
+    <table class="owners">
       <thead><tr><th>Stage</th><th class="cell">vendor</th><th class="cell">category</th><th class="cell">date</th><th class="cell">amount</th><th class="cell">note</th><th class="cell">drop</th><th class="why">Why it is its own stage</th></tr></thead>
       <tbody>
         <tr>
           <td><span class="stage">invert</span><span class="kind">map, batch 5</span></td>
-          <td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot"></span></td>
-          <td class="why">The inverse of every format corruption, with the generator's tables. Category is read off the vendor's roster line, never off the category cell. At batch 10 the model wrote one row's values under another row's id.</td>
+          <td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td>
+          <td class="why">The inverse of every format corruption, with the generator's tables. Category is read off the vendor's roster line, never off the category cell. It never drops a row: when it could, it dropped real rows with a blank cell, and the referee kept them unrepaired.</td>
         </tr>
         <tr>
           <td><span class="stage">notes</span><span class="kind">map, batch 10</span></td>
-          <td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot off"></span></td>
-          <td class="why">Inside invert the model emptied clean notes. A note fix earns the least, and a broken note costs as much as a fix earns, so notes get a narrow lookup against the seven notes the generator can write.</td>
+          <td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot off"></span></td><td class="cell"><span class="dot"></span></td><td class="cell"><span class="dot"></span></td>
+          <td class="why">Inside invert the model emptied clean notes. A note fix earns the least, and a broken note costs as much as a fix earns, so notes get a narrow lookup against the seven notes the generator can write. Rows with an empty id are junk and are dropped here.</td>
         </tr>
         <tr>
           <td><span class="stage">group</span><span class="kind">route by category</span></td>
@@ -356,11 +473,11 @@
 
 <section id="inverse">
   <div class="wrap">
-    <div class="section-head reveal">
+    <div class="section-head">
       <h2>The inverse, one rule per corruption</h2>
       <p>Rates are per row at the medium preset, read from <span class="mono">fightnight/corrupt.py</span>. The prompts carry the same tables the generator uses: 31 vendors, their categories, 32 category words, 7 date shapes, 7 amount shapes, 4 junk rows.</p>
     </div>
-    <table class="inverse reveal">
+    <table class="inverse">
       <thead><tr><th>Corruption</th><th>Example</th><th>Inverse</th><th>Stage</th></tr></thead>
       <tbody>
         <tr><td>Date shape<span class="rate">0.45</span></td><td class="ex"><s>14/3/2026</s><span class="arrow">&rarr;</span>2026-03-14</td><td class="how">Parse and write YYYY-MM-DD. A slash date whose first number is 13 or more is day first, otherwise month first. The year is always 2026.</td><td class="who">invert</td></tr>
@@ -373,7 +490,7 @@
         <tr><td>Amount and category swapped<span class="rate">0.03</span></td><td class="ex"><s>commute</s><span class="arrow">&rarr;</span>0.85</td><td class="how">A word in amount and a number in category means a swap. Swap back, then apply both rules.</td><td class="who">invert</td></tr>
         <tr><td>Exact duplicate<span class="rate">0.08</span></td><td class="ex">same id twice</td><td class="how">Flag the repeated id. The referee keeps one copy.</td><td class="who">group, dedup</td></tr>
         <tr><td>Near duplicate<span class="rate">0.06</span></td><td class="ex"><s>Noodle Hosue</s><span class="arrow">&rarr;</span>Noodle House</td><td class="how">Same id, so it is flagged. The swapped letters are fixed by the roster lookup either way.</td><td class="who">invert, dedup</td></tr>
-        <tr><td>Junk row<span class="rate">0.04, at least 1</span></td><td class="ex"><s>TOTAL</s><span class="arrow">&rarr;</span>dropped</td><td class="how">Empty id: drop. Headers, TOTAL lines, dashes and blank lines all have one.</td><td class="who">invert, dedup</td></tr>
+        <tr><td>Junk row<span class="rate">0.04, at least 1</span></td><td class="ex"><s>TOTAL</s><span class="arrow">&rarr;</span>dropped</td><td class="how">Empty id: drop. Headers, TOTAL lines, dashes and blank lines all have one.</td><td class="who">notes, dedup</td></tr>
       </tbody>
     </table>
   </div>
@@ -381,11 +498,11 @@
 
 <section id="experiments">
   <div class="wrap">
-    <div class="section-head reveal">
+    <div class="section-head">
       <h2>What we tried, and what we kept</h2>
       <p>A change stayed only if it raised mean net repair without raising clean cells broken. Everything here is a runnable team file in <span class="mono">experiments/</span>.</p>
     </div>
-    <table class="exp reveal" id="exp">
+    <table class="exp" id="exp">
       <thead><tr><th>Variant</th><th>What changed</th><th class="r">Net repair</th><th class="r">Broken</th><th class="r">Seconds</th><th>Verdict</th></tr></thead>
       <tbody></tbody>
     </table>
@@ -395,14 +512,14 @@
 
 <section id="friction">
   <div class="wrap">
-    <div class="section-head reveal">
+    <div class="section-head">
       <h2>What broke on Windows</h2>
       <p>Three things a Windows entrant hits before a single row is cleaned. The full log is in <a href="https://github.com/bilal-feroz/LedgerLock/blob/main/FRICTION.md">FRICTION.md</a>.</p>
     </div>
-    <div class="notes-grid reveal">
+    <div class="notes-grid">
       <div class="note-card"><h3>The checkout changes the referee hash</h3><p>Git for Windows sets <code>core.autocrlf=true</code>, so <code>fightnight/</code> arrives with CRLF line endings. The card then shows referee <code>f9dd96db03c3</code> instead of the official <code>f8ffb651e804</code>. A <code>.gitattributes</code> with <code>eol=lf</code> fixes it.</p></div>
       <div class="note-card"><h3>A curly quote in a prompt crashes the fight</h3><p><code>read_text()</code> without an encoding uses cp1252 on Windows, and the UTF-8 bytes of a right curly quote are not valid there. The prompts here are plain ASCII, with the quotes written as <code>&#92;u201c</code> escapes.</p></div>
-      <div class="note-card"><h3>Docker Desktop would not start</h3><p>A stale <code>dockerInference</code> socket in <code>%LOCALAPPDATA%\Docker\run</code> could not be deleted. Renaming the folder aside let Docker start. <code>make fight</code> only reports a missing pipe.</p></div>
+      <div class="note-card"><h3>Docker Desktop would not start</h3><p>A stale <code>dockerInference</code> socket in <code>%LOCALAPPDATA%&#92;Docker&#92;run</code> could not be deleted. Renaming the folder aside let Docker start. <code>make fight</code> only reports a missing pipe.</p></div>
     </div>
   </div>
 </section>
@@ -415,7 +532,7 @@
 </footer>
 
 <script>
-const DATA = /*DATA*/{"summary": {"seeds": 1, "ours": 88.6, "stock": 53.4, "delta": 35.199999999999996, "min_delta": 35.199999999999996, "broken": 3.0, "stock_broken": 10.0, "per_gb": 45.9, "gb": 1.93, "seconds": 91.3}, "fights": [{"label": "seed 20261120", "seed": 20261120, "stock": 53.4, "ours": 88.6, "broken": 3, "stock_broken": 10, "seconds": 91.3, "stock_seconds": 119.7, "gb": 1.93, "per_gb": 45.9}], "columns": [{"name": "date", "ours": 91.7, "stock": 87.5}, {"name": "vendor", "ours": 90.5, "stock": 61.9}, {"name": "amount", "ours": 94.4, "stock": 77.8}, {"name": "category", "ours": 100.0, "stock": 31.6}, {"name": "note", "ours": 66.7, "stock": 50.0}], "chart_note": "Mean of 1 fights: LEDGERLOCK 88.6%, stock 53.4%. LEDGERLOCK took 91 s per fight, stock 120 s, same model, same 1.93 GB.", "experiments": [{"name": "v1, batch 10", "what": "First invert prompt, one map stage at batch 10. The model wrote one row's values under another row's id. Dev loop, seed 20261120.", "net": "56.8%", "broken": "23", "seconds": "252", "verdict": "cut", "kept": false}, {"name": "v1, batch 5", "what": "Same prompt at batch 5. Rows stopped bleeding into each other. Dev loop, seed 20261120.", "net": "89.8%", "broken": "5", "seconds": "117", "verdict": "kept", "kept": true}, {"name": "v2", "what": "Firmer vendor and note rules, still one stage for every column. Dev loop, mean of 3 seeds.", "net": "82.5%", "broken": "4.7", "seconds": "111", "verdict": "replaced by v3", "kept": false}, {"name": "split", "what": "shape (date, amount) and identity (vendor, category, note) as two stages. Zero cells broken, but vendor repair fell to 67%. Dev loop, seed 20261120.", "net": "88.6%", "broken": "0", "seconds": "160", "verdict": "cut", "kept": false}, {"name": "v3 = team.yml", "what": "invert without notes, a notes stage, the category route. Dev loop, mean of 3 seeds.", "net": "86.0%", "broken": "2.0", "seconds": "139", "verdict": "kept", "kept": true}, {"name": "E3 audit", "what": "v3 plus a verify stage with one retry. Dev loop, mean of 3 seeds.", "net": "83.9%", "broken": "6.0", "seconds": "223", "verdict": "cut", "kept": false}, {"name": "E4 1.5b", "what": "v3 on qwen2.5:1.5b, 0.99 GB. Dev loop, mean of 3 seeds.", "net": "65.0%", "broken": "6.7", "seconds": "106", "verdict": "cut", "kept": false}], "experiments_note": "Rows marked dev loop ran team files straight against local Ollama with the referee's own pipeline and grader, without Otari or the stock team, to iterate faster. Rows marked fight are full fights through Otari; their cards are in results/.", "results_lede": "1 official fights through Otari on a Windows laptop with 16 GB RAM and an RTX 3050 (4 GB). ROWS=50 PRESET=medium. The stock team runs first on the same file every time, so every row is a fair pair."}/*END*/;
+const DATA = /*DATA*/{"summary": {"seeds": 3, "ours": 87.53333333333335, "stock": 38.199999999999996, "delta": 49.333333333333336, "min_delta": 34.39999999999999, "broken": 2.6666666666666665, "stock_broken": 18.666666666666668, "per_gb": 45.36666666666667, "gb": 1.93, "seconds": 89.89999999999999, "local": 100.0}, "fights": [{"label": "seed 12345", "seed": 12345, "stock": 21.0, "ours": 91.4, "broken": 1, "stock_broken": 26, "seconds": 88.7, "stock_seconds": 97.3, "gb": 1.93, "per_gb": 47.4}, {"label": "seed 20261120", "seed": 20261120, "stock": 40.9, "ours": 84.1, "broken": 6, "stock_broken": 18, "seconds": 91.9, "stock_seconds": 111.6, "gb": 1.93, "per_gb": 43.6}, {"label": "seed 4242", "seed": 4242, "stock": 52.7, "ours": 87.1, "broken": 1, "stock_broken": 12, "seconds": 89.1, "stock_seconds": 99.4, "gb": 1.93, "per_gb": 45.1}], "columns": [{"name": "date", "ours": 93.60000000000001, "stock": 80.23333333333333}, {"name": "vendor", "ours": 86.23333333333333, "stock": 44.63333333333333}, {"name": "amount", "ours": 89.2, "stock": 82.26666666666667}, {"name": "category", "ours": 95.33333333333333, "stock": 38.63333333333333}, {"name": "note", "ours": 77.76666666666667, "stock": 55.53333333333333}], "chart_note": "Mean of 3 fights: LEDGERLOCK 87.5%, stock 38.2%. LEDGERLOCK took 90 s per fight, stock 103 s, same model, same 1.93 GB.", "experiments": [{"name": "v1, batch 10", "what": "First invert prompt, one map stage at batch 10. The model wrote one row's values under another row's id. Dev loop, seed 20261120.", "net": "56.8%", "broken": "23", "seconds": "252", "verdict": "cut", "kept": false}, {"name": "v1, batch 5", "what": "Same prompt at batch 5. Rows stopped bleeding into each other. Dev loop, seed 20261120.", "net": "89.8%", "broken": "5", "seconds": "117", "verdict": "kept", "kept": true}, {"name": "v2", "what": "Firmer vendor and note rules, still one stage for every column. Dev loop, mean of 3 seeds.", "net": "82.5%", "broken": "4.7", "seconds": "111", "verdict": "replaced by v3", "kept": false}, {"name": "split", "what": "shape (date, amount) and identity (vendor, category, note) as two stages. Zero cells broken, but vendor repair fell to 67%. Dev loop, seed 20261120.", "net": "88.6%", "broken": "0", "seconds": "160", "verdict": "cut", "kept": false}, {"name": "v3 = team.yml", "what": "invert without notes, a notes stage, the category route. Dev loop, mean of 3 seeds.", "net": "86.0%", "broken": "2.0", "seconds": "139", "verdict": "kept", "kept": true}, {"name": "E3 audit", "what": "v3 plus a verify stage with one retry. Dev loop, mean of 3 seeds.", "net": "83.9%", "broken": "6.0", "seconds": "223", "verdict": "cut", "kept": false}, {"name": "E4 1.5b", "what": "v3 on qwen2.5:1.5b, 0.99 GB. Dev loop, mean of 3 seeds.", "net": "65.0%", "broken": "6.7", "seconds": "106", "verdict": "cut", "kept": false}], "experiments_note": "Rows marked dev loop ran team files straight against local Ollama with the referee's own pipeline and grader, without Otari or the stock team, to iterate faster. Rows marked fight are full fights through Otari; their cards are in results/.", "results_lede": "3 official fights through Otari on a Windows laptop with 16 GB RAM and an RTX 3050 (4 GB). ROWS=50 PRESET=medium. The stock team runs first on the same file every time, so every row is a fair pair."}/*END*/;
 
 function fmt(n, d = 1) { return Number(n).toFixed(d); }
 function sign(n, d = 1) { return (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(d); }
@@ -424,13 +541,12 @@ function render(D) {
   if (!D) return;
   const s = D.summary;
   document.getElementById("stats").innerHTML = [
-    ["Net repair, mean of " + s.seeds + " seeds", fmt(s.ours) + "%", "accent", "stock " + fmt(s.stock) + "% on the same files"],
-    ["Ahead of stock", sign(s.delta) + " points", "", "smallest gap " + sign(s.min_delta) + " points"],
+    ["Net repair, mean of " + D.fights.length + " fights", fmt(s.ours) + "%", "", "stock " + fmt(s.stock) + "% on the same files"],
+    ["Ahead of stock", sign(s.delta) + " points", "accent", "smallest gap " + sign(s.min_delta) + " points"],
     ["Clean cells broken per fight", fmt(s.broken), "", "stock breaks " + fmt(s.stock_broken)],
     ["Net repair per GB of weights", fmt(s.per_gb), "", fmt(s.gb, 2) + " GB, " + fmt(s.seconds, 0) + " s per fight"],
   ].map(([l, v, c, n]) => `<div class="stat"><div class="stat-label">${l}</div><div class="stat-value ${c}">${v}</div><div class="stat-note">${n}</div></div>`).join("");
 
-  const chart = document.getElementById("chart");
   const rows = D.fights.map(f => `
     <div class="chart-row">
       <span class="chart-seed">${f.label}</span>
@@ -441,7 +557,7 @@ function render(D) {
       <span class="chart-delta">${sign(f.ours - f.stock)}</span>
     </div>`).join("");
   const ticks = [0, 25, 50, 75, 100].map(t => `<span style="left:${t}%"><em>${t}</em></span>`).join("");
-  chart.innerHTML = rows + `<div class="chart-axis"></div><div class="grid-lines">${ticks}</div>`;
+  document.getElementById("chart").innerHTML = rows + `<div class="chart-axis"></div><div class="grid-lines">${ticks}</div>`;
   document.getElementById("chart-foot").textContent = D.chart_note;
 
   document.getElementById("cols").innerHTML = D.columns.map(c => `
@@ -451,13 +567,452 @@ function render(D) {
     <tr><td class="v">${e.name}</td><td class="what">${e.what}</td><td class="r v">${e.net}</td><td class="r v">${e.broken}</td><td class="r v">${e.seconds}</td><td class="verdict ${e.kept ? "v-kept" : "v-cut"}">${e.verdict}</td></tr>`).join("");
   document.getElementById("exp-foot").textContent = D.experiments_note;
   if (D.results_lede) document.getElementById("results-lede").textContent = D.results_lede;
+
+  // The intro reads its numbers from the same object. Nothing here is typed by hand.
+  const sep = '<span class="sep">·</span>';
+  const local = s.local;
+  document.getElementById("intro-nums").innerHTML =
+    `<b>${fmt(s.ours)}%</b> net repair${sep}stock ${fmt(s.stock)}%${sep}<span class="d">${sign(s.delta)} points</span>${sep}${fmt(s.gb, 2)} GB` +
+    (local == null ? "" : `${sep}${Number.isInteger(local) ? local : fmt(local)}% local`);
+  document.getElementById("intro-model").textContent = "qwen2.5:3b · " + fmt(s.gb, 2) + " GB";
 }
 render(DATA);
 
-if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.search.includes("static")) {
-  document.documentElement.classList.add("motion");
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
-  document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i < 2 ? i * 50 : 0) + "ms"; io.observe(el); });
+// Without WebGL the static ledger table is the hero.
+function useFallbackHero() {
+  const slot = document.getElementById("intro-hero-table"), table = document.getElementById("ledger");
+  if (slot && table && !slot.contains(table)) slot.appendChild(table);
+}
+if (window.__introMode === "fallback") useFallbackHero();
+window.addEventListener("intro-fallback", useFallbackHero);
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+if (window.__introMode !== "fallback") boot().catch(err => {
+  console.warn("intro: falling back", err);
+  window.__introMode = "fallback";
+  document.documentElement.classList.remove("intro-anim", "intro-static");
+  document.documentElement.classList.add("intro-fallback");
+  window.dispatchEvent(new Event("intro-fallback"));
+});
+
+async function boot() {
+  const hero = document.getElementById("intro");
+  const canvas = document.getElementById("intro-canvas");
+  const q = new URLSearchParams(location.search);
+  const T_END = 10.2;
+  const fixedT = q.has("t") ? Math.min(T_END, Math.max(0, parseFloat(q.get("t")) || 0)) : null;
+  const staticMode = window.__introMode === "static";
+
+  // The row, exactly as in the brief.
+  const ROW = [
+    { messy: "14/3/2026", clean: "2026-03-14" },
+    { messy: "wHOLE hARVEST mARKET", clean: "Whole Harvest Market" },
+    { messy: "$84.20", clean: "84.20" },
+    { messy: "GROCERY", clean: "groceries" },
+  ];
+
+  // Public tables from fightnight/corrupt.py, for the other rows of the ledger. Never data/.
+  const VENDORS = {
+    groceries: ["Whole Harvest Market", "Corner Grocer", "Fresh Fields", "Daily Pantry"],
+    dining: ["Blue Fork Bistro", "Taco Lane", "Noodle House", "Sunrise Diner"],
+    transport: ["Metro Transit", "City Cab Co", "Rapid Rail", "Blue Line Scooters"],
+    utilities: ["Northside Power", "Clearwater Utility", "Fiber Net", "Metro Gas"],
+    rent: ["Maple Court Apartments", "Riverside Lofts", "Oak Street Property"],
+    entertainment: ["Starlight Cinema", "Vinyl Vault", "Game Den", "Riverside Theater"],
+    health: ["Greenleaf Pharmacy", "Summit Dental", "Wellness Clinic", "Clear Vision Optics"],
+    office: ["Paper Trail Supply", "Desk Depot", "Print Hub", "Cable Depot"],
+  };
+  const RANGE = { rent: [900, 2400], utilities: [30, 260], groceries: [8, 190], dining: [6, 120], transport: [2, 80], entertainment: [5, 150], health: [10, 400], office: [3, 220] };
+  const CATS = Object.keys(VENDORS);
+  function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  const N_ROWS = 50, HERO_ROW = 1, DUP_ROW = 4, JUNK_ROW = 7; // row 4 repeats row 3; row 7 is a TOTAL line
+  function ledgerRows() {
+    const r = rng(20261120), rows = [];
+    for (let k = 0; k < N_ROWS; k++) {
+      const cat = CATS[Math.floor(r() * CATS.length)];
+      const vendor = VENDORS[cat][Math.floor(r() * VENDORS[cat].length)];
+      const [lo, hi] = RANGE[cat];
+      const m = 1 + Math.floor(r() * 12), d = 1 + Math.floor(r() * 28);
+      rows.push(["2026-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"), vendor, (lo + r() * (hi - lo)).toFixed(2), cat]);
+    }
+    rows[DUP_ROW] = rows[DUP_ROW - 1].slice();
+    rows[JUNK_ROW] = ["", "TOTAL", (1000 + r() * 8000).toFixed(2), ""];
+    return rows;
+  }
+
+  // Wait for the font, or the points take the shape of a fallback font.
+  try { await Promise.race([document.fonts.load('500 160px "IBM Plex Mono"'), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+  renderer.setClearColor(0x0b0b0b, 1);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 1, 30000);
+  let W = 0, H = 0, D = 1, phone = false, L = null;
+  const objects = [];
+
+  const HERO_VS = `
+    attribute vec3 aNoise; attribute vec3 aMessy; attribute vec3 aClean; attribute float aCell; attribute float aRand;
+    uniform float uTime, uCondense, uIdle, uSize, uPR, uDist; uniform float uProg[4];
+    varying float vE; varying float vA;
+    float ease(float x) { return x < 0.5 ? 4.0 * x * x * x : 1.0 - pow(-2.0 * x + 2.0, 3.0) / 2.0; }
+    void main() {
+      float p = aCell < 0.5 ? uProg[0] : aCell < 1.5 ? uProg[1] : aCell < 2.5 ? uProg[2] : uProg[3];
+      float e = ease(clamp((p - aRand * 0.15) / 0.85, 0.0, 1.0));
+      float c = ease(clamp(uCondense - aRand * 0.25, 0.0, 0.75) / 0.75);
+      float j = 1.0 - e;
+      vec3 jit = vec3(sin(uTime * 2.3 + aRand * 41.0), cos(uTime * 1.9 + aRand * 29.0), sin(uTime * 1.4 + aRand * 17.0)) * 1.6 * j;
+      vec3 messy = mix(aNoise, aMessy + jit, c);
+      float fly = sin(e * 3.14159);
+      vec3 curl = vec3(sin(aRand * 23.0 + e * 4.0), cos(aRand * 19.0 + e * 5.0), sin(aRand * 31.0)) * 14.0 * fly;
+      vec3 pos = mix(messy, aClean, e) + curl;
+      pos.xy += vec2(sin(uTime * 0.7 + aRand * 20.0), cos(uTime * 0.6 + aRand * 13.0)) * 0.45 * uIdle;
+      vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+      gl_PointSize = uSize * uPR * (uDist / -mv.z);
+      gl_Position = projectionMatrix * mv;
+      vE = e; vA = c;
+    }`;
+  const HERO_FS = `
+    varying float vE; varying float vA;
+    void main() {
+      float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+      float a = smoothstep(0.5, 0.05, d);
+      vec3 col = mix(vec3(0.42), vec3(0.96), vE);
+      gl_FragColor = vec4(col * a * vA * mix(0.55, 0.9, vE), 1.0);
+    }`;
+  const LEDGER_VS = `
+    attribute vec3 aScatter; attribute vec3 aClean; attribute float aRow; attribute float aRand;
+    uniform float uTime, uWave, uFade, uIdle, uSize, uPR, uDist, uHero, uJunkRow, uJunk, uDupRow, uDup, uGap;
+    varying float vE; varying float vA;
+    float ease(float x) { return x < 0.5 ? 4.0 * x * x * x : 1.0 - pow(-2.0 * x + 2.0, 3.0) / 2.0; }
+    void main() {
+      float e = ease(clamp((uWave - abs(aRow - uHero) * 0.04 - aRand * 0.12) / 0.55, 0.0, 1.0));
+      float j = 1.0 - e;
+      vec3 jit = vec3(sin(uTime * 2.0 + aRand * 37.0), cos(uTime * 1.6 + aRand * 23.0), 0.0) * 1.4 * j;
+      vec3 pos = mix(aScatter + jit, aClean, e);
+      float a = uFade * mix(0.3, 0.55, e);
+      if (abs(aRow - uJunkRow) < 0.5) { pos += vec3((aRand - 0.5) * 160.0, 90.0 + aRand * 140.0, 260.0 * (aRand - 0.2)) * uJunk; a *= 1.0 - uJunk; }
+      if (abs(aRow - uDupRow) < 0.5) { pos.y -= uGap * uDup; a *= 1.0 - 0.9 * uDup; }
+      pos.xy += vec2(sin(uTime * 0.6 + aRand * 17.0), cos(uTime * 0.5 + aRand * 11.0)) * 0.4 * uIdle;
+      vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+      gl_PointSize = uSize * uPR * (uDist / -mv.z);
+      gl_Position = projectionMatrix * mv;
+      a *= 1.0 - smoothstep(uDist * 1.7, uDist * 2.45, -mv.z);
+      vE = e; vA = a;
+    }`;
+  const LEDGER_FS = `
+    varying float vE; varying float vA;
+    void main() {
+      float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+      float a = smoothstep(0.5, 0.05, d);
+      gl_FragColor = vec4(mix(vec3(0.38), vec3(0.8), vE) * a * vA, 1.0);
+    }`;
+
+  const heroU = { uTime: { value: 0 }, uCondense: { value: 0 }, uIdle: { value: 0 }, uSize: { value: 2 }, uPR: { value: 1 }, uDist: { value: 1 }, uProg: { value: [0, 0, 0, 0] } };
+  const ledgerU = { uTime: { value: 0 }, uWave: { value: 0 }, uFade: { value: 0 }, uIdle: { value: 0 }, uSize: { value: 1.6 }, uPR: { value: 1 }, uDist: { value: 1 },
+    uHero: { value: HERO_ROW }, uJunkRow: { value: JUNK_ROW }, uJunk: { value: 0 }, uDupRow: { value: DUP_ROW }, uDup: { value: 0 }, uGap: { value: 60 } };
+  const pointsMat = (vs, fs, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+  const heroMat = pointsMat(HERO_VS, HERO_FS, heroU);
+  const ledgerMat = pointsMat(LEDGER_VS, LEDGER_FS, ledgerU);
+  const circleMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.11, depthTest: false, depthWrite: false });
+
+  // Text to points: draw on an off-screen canvas, keep every Nth pixel with alpha over 128.
+  const tc = document.createElement("canvas"), tx = tc.getContext("2d", { willReadFrequently: true });
+  function sample(str, fs, step) {
+    if (!str) return [];
+    const S = 2, font = `500 ${fs * S}px "IBM Plex Mono", monospace`;
+    tx.font = font;
+    const w = Math.ceil(tx.measureText(str).width) + 8, h = Math.ceil(fs * S * 1.5);
+    tc.width = w; tc.height = h;
+    tx.font = font; tx.textBaseline = "middle"; tx.fillStyle = "#fff"; tx.fillText(str, 4, h / 2);
+    const data = tx.getImageData(0, 0, w, h).data, st = Math.max(1, Math.round(step * S)), out = [];
+    for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st) if (data[(y * w + x) * 4 + 3] > 128) out.push([(x - 4) / S, -(y - h / 2) / S]);
+    return out;
+  }
+  function textWidth(str, fs) { tx.font = `500 ${fs}px "IBM Plex Mono", monospace`; return tx.measureText(str).width; }
+
+  // Layout in world units: 1 unit is 1 CSS pixel at z = 0 for the starting camera.
+  function layout() {
+    if (!phone) {
+      const chars = ROW.map(c => Math.max(c.messy.length, c.clean.length)), gap = 3;
+      const total = chars.reduce((a, b) => a + b, 0) + gap * (ROW.length - 1);
+      const fs = Math.max(20, Math.min(44, Math.min(W - 200, 1240) / (total * 0.6)));
+      const cw = textWidth("0", fs), cells = [];
+      let x = -total * cw / 2;
+      chars.forEach(n => { cells.push({ x0: x, w: n * cw, cx: x + n * cw / 2, y: 0, center: false }); x += (n + gap) * cw; });
+      return { fs, cells, rowGap: fs * 2.4, rowW: total * cw };
+    }
+    const fs = Math.max(16, Math.min(30, (W - 64) / (20 * 0.6)));
+    const cw = textWidth("0", fs), line = fs * 2.35;
+    const cells = ROW.map((c, i) => { const n = Math.max(c.messy.length, c.clean.length); return { x0: -n * cw / 2, w: n * cw, cx: 0, y: (1.5 - i) * line, center: true }; });
+    return { fs, cells, rowGap: fs * 1.6, rowW: 20 * cw };
+  }
+  // Left edge of a string inside its cell.
+  const leftOf = (cell, str, fs) => cell.center ? -textWidth(str, fs) / 2 : cell.x0;
+
+  function addPoints(A, mat, sizes) {
+    const g = new THREE.BufferGeometry();
+    for (const [name, size] of Object.entries(sizes)) g.setAttribute(name, new THREE.Float32BufferAttribute(A[name], size));
+    g.setAttribute("position", new THREE.Float32BufferAttribute(A.aClean, 3));
+    const p = new THREE.Points(g, mat);
+    p.frustumCulled = false; scene.add(p); objects.push(p);
+  }
+
+  function build() {
+    objects.splice(0).forEach(o => { scene.remove(o); o.geometry.dispose(); });
+    L = layout();
+    const R = rng(7), fs = L.fs;
+
+    // The hero row: messy and clean points per cell, same count, sorted by x.
+    const budget = phone ? 7000 : 20000, step = phone ? 1.1 : 1.0;
+    const cells = ROW.map((c, i) => {
+      const cell = L.cells[i];
+      const ml = leftOf(cell, c.messy, fs), kl = leftOf(cell, c.clean, fs);
+      const m = sample(c.messy, fs, step).map(p => [ml + p[0], cell.y + p[1]]);
+      const k = sample(c.clean, fs, step).map(p => [kl + p[0], cell.y + p[1]]);
+      while (m.length < k.length) m.push(m[Math.floor(R() * m.length)]);
+      while (k.length < m.length) k.push(k[Math.floor(R() * k.length)]);
+      m.sort((a, b) => a[0] - b[0]); k.sort((a, b) => a[0] - b[0]);
+      return { m, k };
+    });
+    const total = cells.reduce((a, c) => a + c.m.length, 0), keep = Math.min(1, budget / total);
+    const A = { aNoise: [], aMessy: [], aClean: [], aCell: [], aRand: [] };
+    cells.forEach((c, i) => c.m.forEach((p, j) => {
+      if (R() > keep) return;
+      const q = c.k[j];
+      A.aNoise.push((R() - 0.5) * W * 1.4, (R() - 0.5) * H * 1.2, (R() - 0.5) * 900);
+      A.aMessy.push(p[0] + (R() - 0.5) * fs * 0.08, p[1] + (R() - 0.5) * fs * 0.08, (R() - 0.5) * fs * 1.1);
+      A.aClean.push(q[0], q[1], 0);
+      A.aCell.push(i); A.aRand.push(R());
+    }));
+    addPoints(A, heroMat, { aNoise: 3, aMessy: 3, aClean: 3, aCell: 1, aRand: 1 });
+
+    // The ledger plane: the other rows, sparser and dimmer.
+    const rows = ledgerRows(), B = { aScatter: [], aClean: [], aRow: [], aRand: [] }, pts = [];
+    const lfs = phone ? Math.max(10, fs * 0.42) : fs, gap = phone ? lfs * 2.1 : L.rowGap;
+    const lstep = phone ? 1.4 : 2.0, lbudget = phone ? 9000 : 52000;
+    let phoneLine = 0;
+    rows.forEach((row, k) => {
+      if (k === HERO_ROW) return;
+      if (phone) {
+        // On a phone: no pull-back, just four more rows fading in under the stacked cells.
+        if (phoneLine >= 4 || k === JUNK_ROW || k === DUP_ROW) return;
+        const line = row.filter(Boolean).join("   "), lw = textWidth(line, lfs);
+        const y = L.cells[3].y - fs * 1.9 - phoneLine++ * gap;
+        sample(line, lfs, lstep).forEach(p => pts.push([p[0] - lw / 2, y + p[1], HERO_ROW + phoneLine]));
+      } else {
+        const y = (k - HERO_ROW) * gap;
+        row.forEach((txt, ci) => sample(txt, lfs, lstep).forEach(p => pts.push([L.cells[ci].x0 + p[0], y + p[1], k])));
+      }
+    });
+    const lkeep = Math.min(1, lbudget / pts.length);
+    pts.forEach(p => {
+      if (R() > lkeep) return;
+      B.aScatter.push(p[0] + (R() - 0.5) * lfs * 0.9, p[1] + (R() - 0.5) * lfs * 0.9, (R() - 0.5) * lfs * 6);
+      B.aClean.push(p[0], p[1], 0); B.aRow.push(p[2]); B.aRand.push(R());
+    });
+    ledgerU.uGap.value = gap;
+    addPoints(B, ledgerMat, { aScatter: 3, aClean: 3, aRow: 1, aRand: 1 });
+
+    // Two thin circles behind the row.
+    [0.34, 0.56].forEach(f => {
+      const n = 256, r = H * f, arr = [];
+      for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2 + Math.PI / 2; arr.push(Math.cos(a) * r, Math.sin(a) * r, -30); }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+      const line = new THREE.Line(g, circleMat); line.userData.n = n + 1; line.frustumCulled = false;
+      scene.add(line); objects.push(line);
+    });
+  }
+
+  // Camera: straight on, then back and tilted so the ledger recedes up and away.
+  const camA = new THREE.Vector3(), camB = new THREE.Vector3(), lookA = new THREE.Vector3(), lookB = new THREE.Vector3(), look = new THREE.Vector3();
+  function setCameraPath() {
+    if (!phone) {
+      lookA.set(0, -H * 0.04, 0); camA.set(0, -H * 0.04, D);
+      lookB.set(W * 0.06, -H * 0.02, 0); camB.set(W * 0.1, -H * 1.02, D * 1.5);
+    } else {
+      lookA.set(0, -H * 0.06, 0); camA.set(0, -H * 0.06, D);
+      lookB.set(0, -H * 0.2, 0); camB.set(0, -H * 0.28, D * 1.06);
+    }
+  }
+
+  let builtW = 0, builtH = 0;
+  // Keep the drawing buffer and camera in step with the hero on every size change (cheap).
+  function syncSize() {
+    W = hero.clientWidth; H = hero.clientHeight;
+    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    D = (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    camera.updateProjectionMatrix();
+    heroU.uPR.value = ledgerU.uPR.value = pr;
+    heroU.uDist.value = ledgerU.uDist.value = D;
+    setCameraPath();
+  }
+  // Rebuild the point clouds only on a real layout change: the font size follows the width,
+  // and a mobile toolbar sliding in or out only changes the height a little.
+  const needsBuild = () => !L || Math.abs(W - builtW) > 1 || Math.abs(H - builtH) > 160;
+  function rebuild() {
+    phone = W < 700;
+    heroU.uSize.value = phone ? 1.8 : 2.0;
+    build(); builtW = W; builtH = H; setCameraPath();
+  }
+  function resize() { syncSize(); if (needsBuild()) rebuild(); }
+
+  // HTML overlay, anchored to 3D points and projected every frame.
+  const tag = document.getElementById("intro-tag");
+  const rules = [...document.querySelectorAll(".intro-rule")], dots = [...document.querySelectorAll(".intro-dot")];
+  const scan = document.getElementById("intro-scan"), junkNote = document.getElementById("intro-junk"), dupNote = document.getElementById("intro-dup");
+  const skip = document.getElementById("intro-skip");
+  const v = new THREE.Vector3();
+  const proj = (x, y, z = 0) => { v.set(x, y, z).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+  const place = (el, x, y, op) => { el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`; el.style.opacity = op; };
+
+  const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const cellStart = i => 4.1 + i * 0.45, MORPH = 1.05;
+  const pulsed = [false, false, false, false];
+
+  function apply(t, now) {
+    hero.classList.toggle("s-frame", t >= 0.02);
+    hero.classList.toggle("s-head", t >= 8.0);
+    hero.classList.toggle("s-nums", t >= 8.6);
+    hero.classList.toggle("s-act", t >= 9.0);
+    hero.classList.toggle("s-cue", t >= 9.4);
+
+    heroU.uTime.value = ledgerU.uTime.value = now;
+    heroU.uCondense.value = span(t, 0.5, 2.0);
+    for (let i = 0; i < 4; i++) heroU.uProg.value[i] = span(t, cellStart(i), cellStart(i) + MORPH);
+    heroU.uIdle.value = ledgerU.uIdle.value = staticMode ? 0 : span(t, T_END - 0.2, T_END + 0.8);
+    ledgerU.uFade.value = span(t, 7.0, phone ? 8.2 : 7.8);
+    ledgerU.uWave.value = Math.max(0, t - 7.4);
+    ledgerU.uJunk.value = phone ? 0 : ease(span(t, 8.2, 9.4));
+    ledgerU.uDup.value = phone ? 0 : ease(span(t, 8.6, 9.5));
+    objects.forEach(o => { if (o.isLine) o.geometry.setDrawRange(0, Math.floor(o.userData.n * ease(span(t, 0.05, 0.6)))); });
+
+    const k = ease(span(t, 7.0, 9.8));
+    camera.position.lerpVectors(camA, camB, k);
+    look.lerpVectors(lookA, lookB, k);
+    camera.lookAt(look);
+    camera.updateMatrixWorld();
+
+    const fs = L.fs, cells = L.cells;
+    // The tag sits above the row, then moves into the left margin as the view pulls back.
+    const [ax, ay] = proj(0, phone ? cells[0].y + fs * 1.3 : fs * 1.35);
+    let gx = ax - tag.offsetWidth / 2, gy = ay - 16;
+    if (!phone) {
+      const [bx, by] = proj(cells[0].x0 - fs * 1.1, 0);
+      gx += (bx - tag.offsetWidth - gx) * k; gy += (by - 8 - gy) * k;
+    }
+    place(tag, gx, gy, span(t, 1.4, 1.9));
+    tag.classList.toggle("inv", t >= 4.0);
+
+    // The scan line: left to right across the row (top to bottom on a phone).
+    const sp = span(t, 2.2, 4.0), scanOn = t > 2.15 && t < 4.05 ? 1 : 0;
+    let scanAt;
+    if (!phone) {
+      const xa = cells[0].x0 - fs, xb = cells[3].x0 + cells[3].w + fs;
+      scanAt = xa + (xb - xa) * sp;
+      const [sx, sy0] = proj(scanAt, fs * 1.6), [, sy1] = proj(scanAt, -fs * 1.6);
+      scan.style.width = "1px"; scan.style.height = (sy1 - sy0).toFixed(1) + "px";
+      place(scan, sx, sy0, scanOn);
+    } else {
+      const ya = cells[0].y + fs, yb = cells[3].y - fs * 1.2;
+      scanAt = ya + (yb - ya) * sp;
+      const [sx0, sy] = proj(-L.rowW / 2 - fs * 0.5, scanAt), [sx1] = proj(L.rowW / 2 + fs * 0.5, scanAt);
+      scan.style.height = "1px"; scan.style.width = (sx1 - sx0).toFixed(1) + "px";
+      place(scan, sx0, sy, scanOn);
+    }
+
+    const labelsOut = 1 - span(t, 7.0, 7.5);
+    cells.forEach((c, i) => {
+      const passed = phone ? scanAt <= c.y : scanAt >= c.cx;
+      const shown = t >= 4.0 || (t >= 2.2 && passed) ? 1 : 0;
+      const [lx, ly] = proj(c.cx, c.y - fs * 1.0);
+      place(rules[i], lx - rules[i].offsetWidth / 2, ly, shown * labelsOut);
+      const locked = t >= cellStart(i) + MORPH - 0.05;
+      const [dx, dy] = proj(leftOf(c, ROW[i].clean, fs) + textWidth(ROW[i].clean, fs) + fs * 0.35, c.y + fs * 0.42);
+      place(dots[i], dx, dy, locked ? 1 : 0);
+      if (locked && !pulsed[i] && !staticMode) { dots[i].classList.add("pulse"); pulsed[i] = true; }
+      if (!locked && pulsed[i]) { dots[i].classList.remove("pulse"); pulsed[i] = false; }
+    });
+
+    if (!phone) {
+      const gap = ledgerU.uGap.value, nx = cells[3].x0 + cells[3].w + fs;
+      const [jx, jy] = proj(nx, (JUNK_ROW - HERO_ROW) * gap);
+      place(junkNote, jx, jy - 8, span(t, 8.1, 8.4) * (1 - span(t, 9.5, 9.9)));
+      const [ux, uy] = proj(nx, (DUP_ROW - HERO_ROW - 0.5) * gap);
+      place(dupNote, ux, uy - 8, span(t, 8.5, 8.8) * (1 - span(t, 9.7, 10.1)));
+    } else { junkNote.style.opacity = 0; dupNote.style.opacity = 0; }
+
+    skip.textContent = t >= T_END ? "replay" : "skip";
+  }
+
+  // Clock and loop. Time only advances while the hero is on screen and the tab is visible.
+  let t = 0, last = 0, raf = 0, onScreen = true, armed = false;
+  function frame(ms) {
+    raf = 0;
+    const now = ms / 1000;
+    if (last) t = Math.min(T_END + 3600, t + Math.min(0.1, now - last));
+    last = now;
+    apply(t, now);
+    renderer.render(scene, camera);
+    if (t >= T_END) disarm();
+    if (!staticMode && onScreen && !document.hidden) raf = requestAnimationFrame(frame); else last = 0;
+  }
+  const kick = () => { if (!staticMode && !raf && onScreen && !document.hidden) raf = requestAnimationFrame(frame); };
+  const renderAt = at => { apply(at, performance.now() / 1000); renderer.render(scene, camera); };
+  function settle(at) { hero.classList.add("no-trans"); t = at; renderAt(at); requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.remove("no-trans"))); }
+
+  function jumpToEnd() { if (t >= T_END) return; settle(T_END); disarm(); }
+  function replay() { pulsed.fill(false); dots.forEach(d => d.classList.remove("pulse")); last = 0; settle(0); arm(); kick(); }
+  const jumpKeys = new Set(["ArrowDown", "PageDown", "End", " ", "Spacebar"]);
+  const onKey = e => { if (jumpKeys.has(e.key)) jumpToEnd(); };
+  const onScroll = () => { if (window.scrollY > 4) jumpToEnd(); };
+  const onPointer = e => { if (!skip.contains(e.target)) jumpToEnd(); };
+  function arm() {
+    if (armed) return; armed = true;
+    addEventListener("wheel", jumpToEnd, { passive: true });
+    addEventListener("touchmove", jumpToEnd, { passive: true });
+    addEventListener("pointerdown", onPointer, { passive: true });
+    addEventListener("keydown", onKey);
+    addEventListener("scroll", onScroll, { passive: true });
+  }
+  function disarm() {
+    if (!armed) return; armed = false;
+    removeEventListener("wheel", jumpToEnd);
+    removeEventListener("touchmove", jumpToEnd);
+    removeEventListener("pointerdown", onPointer);
+    removeEventListener("keydown", onKey);
+    removeEventListener("scroll", onScroll);
+  }
+  skip.addEventListener("click", () => { if (t >= T_END) replay(); else jumpToEnd(); });
+
+  new IntersectionObserver(es => { onScreen = es[0].isIntersecting; kick(); }).observe(hero);
+  document.addEventListener("visibilitychange", kick);
+
+  let timer = 0;
+  new ResizeObserver(() => {
+    if (hero.clientWidth === W && hero.clientHeight === H) return;
+    syncSize(); renderAt(t);
+    clearTimeout(timer);
+    if (needsBuild()) timer = setTimeout(() => { rebuild(); renderAt(t); }, 120);
+  }).observe(hero);
+
+  resize();
+  window.__introReady = true;
+  window.__intro = { size: () => ({ W, H, hero: [hero.clientWidth, hero.clientHeight], css: [canvas.clientWidth, canvas.clientHeight], buf: [canvas.width, canvas.height], pr: renderer.getPixelRatio() }), proj: (x, y) => proj(x, y), t: () => t };
+  if (staticMode) {
+    settle(fixedT == null ? T_END : fixedT);
+    if (fixedT == null) skip.style.display = "none";
+  } else if (window.scrollY > 4) {
+    settle(T_END); kick();
+  } else {
+    arm(); kick();
+  }
 }
 </script>
 </body>
