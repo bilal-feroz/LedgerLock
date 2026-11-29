@@ -4,7 +4,8 @@
 
 One model, `qwen2.5:3b` (official digest `357c53fb659c`), 1.93 GB of weights, every request
 served locally through Otari. Team file `team.yml`, prompts in `prompts/invert.md`,
-`prompts/notes.md` and `prompts/dedup.md`. Results page: `site/index.html`.
+`prompts/notes.md` and `prompts/dedup.md`. Results page: https://ledgerlock-nine.vercel.app
+(source in `site/index.html`).
 
 ## 1. Fight card
 

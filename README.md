@@ -11,6 +11,8 @@ and tables in the prompts, so the model's job is a lookup, never a guess.
 
 One model, `qwen2.5:3b`, 1.93 GB of weights. Every request goes through Otari to a local Ollama.
 
+**Live page:** https://ledgerlock-nine.vercel.app (a ten-second intro runs one messy row through the inverse, then the results).
+
 ## Results
 
 Six official fights through Otari on one Windows laptop (Ryzen 7 7435HS, 16 GB RAM, RTX 3050
