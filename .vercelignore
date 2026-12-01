@@ -1,0 +1,4 @@
+# Git deploys serve site/ only (vercel.json). Keep these off the public page.
+/site/build.py
+/site/intro-brief.md
+.env*
