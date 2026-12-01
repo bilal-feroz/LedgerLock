@@ -1,0 +1,380 @@
+{
+  "schema_version": 2,
+  "request_timing": "includes_failed_requests",
+  "generated_at": "2026-11-28T21:36:00+00:00",
+  "dataset": {
+    "seed": 12345,
+    "preset": "medium",
+    "rows": 50,
+    "messy_rows": 58,
+    "sha256": "58a104d27e33"
+  },
+  "machine": {
+    "os": "Windows 11",
+    "arch": "AMD64",
+    "python": "3.12.13",
+    "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "ram_gb": 16,
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "gpu_note": "4096 MiB"
+  },
+  "gateway": {
+    "otari_url": "http://localhost:8000",
+    "otari_version": "0.54.0",
+    "ollama_version": "0.40.18",
+    "ollama_url_from_docker": "http://host.docker.internal:11434",
+    "integrity": {
+      "referee": {
+        "code_sha256": "f8ffb651e804",
+        "git": "33589fc",
+        "files": [
+          "corrupt.py",
+          "grade.py",
+          "pipeline.py",
+          "referee.py",
+          "team.py",
+          "card.py",
+          "otari.py",
+          "integrity.py"
+        ]
+      },
+      "model_digests": {
+        "qwen2.5:3b": "357c53fb659c"
+      },
+      "prompt_bytes": {
+        "team": 12830,
+        "stock": 1746
+      },
+      "prompt_leaks": {
+        "team": [],
+        "stock": []
+      }
+    }
+  },
+  "stock": {
+    "name": "stock",
+    "file": "teams\\stock.yml",
+    "sha256": "13571dac3037",
+    "models": [
+      "qwen2.5:3b"
+    ],
+    "repair_pct": 22.2,
+    "problems": 81,
+    "fixed": 41,
+    "broken": 23,
+    "accuracy_pct": 76.2,
+    "per_column_repair_pct": {
+      "date": 70.0,
+      "vendor": 35.3,
+      "amount": 84.6,
+      "category": 32.1,
+      "note": 33.3
+    },
+    "dup_kept": 0,
+    "dropped": 0,
+    "junk_kept": 3,
+    "rows_out": 53,
+    "seconds": 95.8,
+    "requests": 12,
+    "unparsed_rows": 12,
+    "failed_requests": 0,
+    "refused_drops": 41,
+    "weights_gb": 1.93,
+    "repair_per_gb": 11.5,
+    "local_requests_pct": 100.0,
+    "otari_usage": {
+      "requests": 12,
+      "errors": 0,
+      "prompt_tokens": 17567,
+      "completion_tokens": 6372,
+      "avg_gateway_latency_ms": 7933,
+      "cost_usd": 0.0
+    },
+    "stages": [
+      {
+        "name": "clean",
+        "model": "qwen2.5:3b",
+        "requests": 6,
+        "rows": 58,
+        "seconds": 47.6,
+        "unparsed": 4,
+        "failed_requests": 0,
+        "local_requests": 6,
+        "prompt_tokens": 9217,
+        "completion_tokens": 3198,
+        "token_share_pct": 51.9,
+        "time_share_pct": 49.7,
+        "provider_requests": {
+          "ollama": 6
+        }
+      },
+      {
+        "name": "check",
+        "model": "qwen2.5:3b",
+        "requests": 6,
+        "rows": 58,
+        "seconds": 48.2,
+        "unparsed": 8,
+        "failed_requests": 0,
+        "local_requests": 6,
+        "prompt_tokens": 8350,
+        "completion_tokens": 3174,
+        "token_share_pct": 48.1,
+        "time_share_pct": 50.3,
+        "provider_requests": {
+          "ollama": 6
+        }
+      }
+    ]
+  },
+  "team": {
+    "name": "e3-invert-audit",
+    "file": "experiments\\e3-invert-audit.yml",
+    "sha256": "f764a92bda65",
+    "models": [
+      "qwen2.5:3b"
+    ],
+    "repair_pct": 93.8,
+    "problems": 81,
+    "fixed": 77,
+    "broken": 1,
+    "accuracy_pct": 98.0,
+    "per_column_repair_pct": {
+      "date": 100.0,
+      "vendor": 94.1,
+      "amount": 92.3,
+      "category": 92.9,
+      "note": 100.0
+    },
+    "dup_kept": 0,
+    "dropped": 0,
+    "junk_kept": 0,
+    "rows_out": 50,
+    "seconds": 135.6,
+    "requests": 39,
+    "unparsed_rows": 3,
+    "failed_requests": 0,
+    "refused_drops": 36,
+    "weights_gb": 1.93,
+    "repair_per_gb": 48.6,
+    "local_requests_pct": 100.0,
+    "otari_usage": {
+      "requests": 39,
+      "errors": 0,
+      "prompt_tokens": 65675,
+      "completion_tokens": 8450,
+      "avg_gateway_latency_ms": 3429,
+      "cost_usd": 0.0
+    },
+    "stages": [
+      {
+        "name": "invert",
+        "model": "qwen2.5:3b",
+        "requests": 12,
+        "rows": 58,
+        "seconds": 47.1,
+        "unparsed": 2,
+        "failed_requests": 0,
+        "local_requests": 12,
+        "prompt_tokens": 33757,
+        "completion_tokens": 2879,
+        "token_share_pct": 49.4,
+        "time_share_pct": 34.7,
+        "provider_requests": {
+          "ollama": 12
+        }
+      },
+      {
+        "name": "audit",
+        "model": "qwen2.5:3b",
+        "requests": 12,
+        "rows": 58,
+        "seconds": 51.6,
+        "unparsed": 1,
+        "failed_requests": 0,
+        "local_requests": 12,
+        "prompt_tokens": 16706,
+        "completion_tokens": 3349,
+        "token_share_pct": 27.1,
+        "time_share_pct": 38.1,
+        "provider_requests": {
+          "ollama": 12
+        }
+      },
+      {
+        "name": "notes",
+        "model": "qwen2.5:3b",
+        "requests": 6,
+        "rows": 54,
+        "seconds": 15.6,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 6,
+        "prompt_tokens": 7876,
+        "completion_tokens": 920,
+        "token_share_pct": 11.9,
+        "time_share_pct": 11.5,
+        "provider_requests": {
+          "ollama": 6
+        }
+      },
+      {
+        "name": "dedup-groceries",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 10,
+        "seconds": 2.0,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 1047,
+        "completion_tokens": 111,
+        "token_share_pct": 1.6,
+        "time_share_pct": 1.4,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-dining",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 5,
+        "seconds": 1.3,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 768,
+        "completion_tokens": 73,
+        "token_share_pct": 1.1,
+        "time_share_pct": 1.0,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-transport",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 7,
+        "seconds": 1.7,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 878,
+        "completion_tokens": 97,
+        "token_share_pct": 1.3,
+        "time_share_pct": 1.2,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-utilities",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 5,
+        "seconds": 1.2,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 769,
+        "completion_tokens": 65,
+        "token_share_pct": 1.1,
+        "time_share_pct": 0.9,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-rent",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 7,
+        "seconds": 1.7,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 902,
+        "completion_tokens": 97,
+        "token_share_pct": 1.3,
+        "time_share_pct": 1.3,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-entertainment",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 7,
+        "seconds": 6.3,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 879,
+        "completion_tokens": 404,
+        "token_share_pct": 1.7,
+        "time_share_pct": 4.6,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-health",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 6,
+        "seconds": 5.3,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 830,
+        "completion_tokens": 354,
+        "token_share_pct": 1.6,
+        "time_share_pct": 3.9,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-office",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 4,
+        "seconds": 1.4,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 714,
+        "completion_tokens": 82,
+        "token_share_pct": 1.1,
+        "time_share_pct": 1.0,
+        "provider_requests": {
+          "ollama": 1
+        }
+      },
+      {
+        "name": "dedup-other",
+        "model": "qwen2.5:3b",
+        "requests": 1,
+        "rows": 1,
+        "seconds": 0.4,
+        "unparsed": 0,
+        "failed_requests": 0,
+        "local_requests": 1,
+        "prompt_tokens": 549,
+        "completion_tokens": 19,
+        "token_share_pct": 0.8,
+        "time_share_pct": 0.3,
+        "provider_requests": {
+          "ollama": 1
+        }
+      }
+    ]
+  },
+  "result": {
+    "delta_points": 71.6,
+    "winner": "e3-invert-audit"
+  }
+}

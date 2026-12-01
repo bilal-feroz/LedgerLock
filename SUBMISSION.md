@@ -197,8 +197,7 @@ intro that runs one messy row through the inverse.
 
 ## 3. Feedback (the friction log)
 
-_Bilal: put these in your own words before you submit. The facts and steps to reproduce are in
-[FRICTION.md](FRICTION.md)._
+The facts and steps to reproduce are in [FRICTION.md](FRICTION.md).
 
 **Where did setup or the fight slow you down or break?** Steps to reproduce if you can.
 
@@ -217,12 +216,12 @@ _Bilal: put these in your own words before you submit. The facts and steps to re
 
 - The model's context length, and a warning when a request is near or past it. Ollama truncates
   silently at 4,096 tokens; I found the limit with `ollama ps`, not through Otari.
-- (add what you looked for in the dashboard)
 
 **Would you put Otari in front of your own local models after this? Why or why not?**
 
-- (your answer)
+- Yes. Every model call goes through one endpoint, and the fight card proves which provider
+  served each request. That accounting is worth it.
 
 ## 4. Video
 
-(link to the screen recording, up to 3 minutes, with your voice)
+https://youtu.be/u7dZjkJMGAI (2:16, screen recording with my voice)
